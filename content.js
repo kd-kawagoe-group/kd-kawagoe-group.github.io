@@ -124,78 +124,46 @@ const SITE = {
     // },
   ],
 
-  // ---------- 路線・開発状況（ROUTE/PROGRESS） ----------
-  // 絞り込みボタンは category と status から自動で作られます。
-  //   category : 種類（例 "路線" "車両" "駅"）
-  //   status   : 状態（例 "制作中" "計画中" "完成" "停止中"）。「完成」「終了」「停止中」は"過去"扱いで下に並びます
-  //   date     : 開始日や完成日など（表示用の文字。並び順は上から書いた順）
-  //   image    : images/progress/ に画像を入れてファイル名を書く（なければ ""）。タップで拡大できます
-  //   video    : YouTube のURL か images/progress/ の mp4（なければ ""）
-  //   color    : 進捗バーの色（例 "#00775a" 緑, "#0b3c78" 紺, "#e07a12" オレンジ）
-  //   items    : 細かい進捗。label と percent(0〜100) をいくつでも（全体%は平均で自動計算）
-  //   updates  : 更新履歴（いつ何をしたか）。「更新履歴を見る」で開きます
-  progress: [
+  // ---------- 路線図（ROUTE/PROGRESS の上の部分） ----------
+  // 駅をクリックすると、その駅の開発状況が下に出ます。
+  //   status が "完成" "終了" "停止中" のものは、自動で「過去の路線」に移ります（同じ路線図のまま残ります）。
+  //   stations : 駅を左から順に。percent は 0〜100。
+  //     status : 駅の下に出る小さなラベル（例 "完成" "開発中" "線路完了" "未着手"）。空 "" なら % を表示
+  //     text   : 駅をクリックしたときに出る説明（空ならまだ準備中と表示）
+  //   updates  : 更新履歴（新しいものを上に）
+  routes: [
     {
-      name: "川越線",
-      category: "路線",
+      title: "川越線（大宮〜川越 区間）",
+      note: "各駅をクリックすると、現在の開発ステータスを確認できます。",
+      badge: "α版として一般公開予定",
+      color: "#00964a",
       status: "制作中",
       date: "2026年11月16日〜",
-      color: "#00775a",
-      image: "",
-      video: "",
-      text: "川越線完成後α版として一般公開予定",
-      items: [
-        { label: "線路", percent: 0 },
-        { label: "駅", percent: 0 },
-        { label: "架線・信号", percent: 0 },
+      stations: [
+        { name: "大宮",   en: "Omiya",        percent: 0, status: "未着手", text: "" },
+        { name: "日進",   en: "Nisshin",      percent: 0, status: "未着手", text: "" },
+        { name: "西大宮", en: "Nishi-Omiya",  percent: 0, status: "未着手", text: "" },
+        { name: "指扇",   en: "Sashiogi",     percent: 0, status: "未着手", text: "" },
+        { name: "南古谷", en: "Minami-Furuya", percent: 0, status: "未着手", text: "" },
+        { name: "川越",   en: "Kawagoe",      percent: 0, status: "未着手", text: "" },
       ],
       updates: [
         { date: "2026年11月16日", text: "制作を開始" },
       ],
     },
-    {
-      name: "支線",
-      category: "路線",
-      status: "待機中",
-      date: "",
-      color: "#0b3c78",
-      image: "",
-      video: "",
-      text: "埼京線 川越線完成後作成予定",
-      items: [
-        { label: "線路", percent: 0 },
-        { label: "駅", percent: 0 },
-      ],
-      updates: [],
-    },
-    {
-      name: "メイン車両",
-      category: "車両",
-      status: "制作中",
-      date: "",
-      color: "#e07a12",
-      image: "",
-      video: "",
-      text: "E233系7000番台",
-      items: [
-        { label: "外装", percent: 0.1 },
-        { label: "内装", percent: 0 },
-        { label: "走行音", percent: 0 },
-      ],
-      updates: [],
-    },
-    // ↓ 完成したものを残すときの例（先頭の // を消して使う。status を "完成" にすると「過去」に入ります）
+    // ↓ 完成した路線を残す例（先頭の // を消す。status を "完成" にすると「過去の路線」に入ります）
     // {
-    //   name: "試作車両",
-    //   category: "車両",
-    //   status: "完成",
-    //   date: "2026年3月 完成",
+    //   title: "○○線（△△〜□□ 区間）",
+    //   note: "",
+    //   badge: "2026年12月 完成",
     //   color: "#0b3c78",
-    //   image: "images/progress/ファイル名.png",
-    //   video: "",
-    //   text: "説明",
-    //   items: [ { label: "全体", percent: 100 } ],
-    //   updates: [ { date: "2026年3月", text: "完成・公開" } ],
+    //   status: "完成",
+    //   date: "2026年12月 完成",
+    //   stations: [
+    //     { name: "△△", en: "Aaa", percent: 100, status: "完成", text: "説明" },
+    //     { name: "□□", en: "Bbb", percent: 100, status: "完成", text: "説明" },
+    //   ],
+    //   updates: [ { date: "2026年12月", text: "完成・公開" } ],
     // },
   ],
 };

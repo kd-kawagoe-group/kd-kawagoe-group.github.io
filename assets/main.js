@@ -170,59 +170,74 @@
     if (h) { const i = people.findIndex((c) => c.name === h); if (i >= 0) open(i, false); }
   }
 
-  // ROUTE / PROGRESS：絞り込み（種類・状態）＋ 一覧。完成・終了などの"過去"は下に並ぶ
-  const prog = document.getElementById("progress");
-  if (prog) {
-    const pct = (v) => Math.max(0, Math.min(100, Number(v) || 0));
-    const color = (c) => (/^#[0-9a-fA-F]{3,8}$/.test(c || "") ? c : "#00775a");
-    const PAST = ["完成", "終了", "停止中", "完了", "公開済み", "公開中"];
-    const list = (S.progress || []).map((p, i) => ({ ...p, _i: i, _past: PAST.includes(p.status) }));
-    list.sort((a, b) => a._past - b._past || a._i - b._i);
-
-    const cats = [...new Set(list.map((p) => p.category).filter(Boolean))];
-    const stats = [...new Set(list.map((p) => p.status).filter(Boolean))];
-    const mk = (label, key, vals) => `<div class="filters" role="group" aria-label="${label}で絞り込み" data-key="${key}">
-      <span class="filter-label">${label}</span>${["すべて", ...vals].map((v, i) => `<button data-v="${i ? esc(v) : ""}" aria-pressed="${i === 0}">${esc(v)}</button>`).join("")}</div>`;
-    const bar = document.getElementById("progress-filters");
-    bar.innerHTML = (cats.length ? mk("種類", "category", cats) : "") + (stats.length > 1 ? mk("状態", "status", stats) : "");
-
-    prog.innerHTML = list.map((p) => {
-      const items = p.items && p.items.length ? p.items : [{ label: "進捗", percent: p.percent }];
-      const total = Math.round(items.reduce((a, it) => a + pct(it.percent), 0) / items.length);
-      const media = p.video ? mediaHtml(p.video, p.name) : p.image ? `<img class="prow-img zoomable" src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" data-remove="1" data-zoom="${esc(p.image)}" tabindex="0">` : "";
-      const ups = (p.updates || []).length
-        ? `<details class="updates"><summary>更新履歴を見る（${p.updates.length}）</summary><dl>${p.updates.map((u) => `<dt>${esc(u.date)}</dt><dd>${esc(u.text)}</dd>`).join("")}</dl></details>` : "";
-      return `<article class="prow${p._past ? " is-past" : ""}${media ? "" : " no-media"}" style="--c:${color(p.color)}" data-category="${esc(p.category || "")}" data-status="${esc(p.status || "")}">
-        ${media ? `<div class="prow-media">${media}</div>` : ""}
-        <div class="prow-body">
-          <div class="prow-meta">${p.category ? `<span class="tag" style="background:${color(p.color)}">${esc(p.category)}</span>` : ""}${p.status ? `<span class="status">${esc(p.status)}</span>` : ""}${p.date ? `<time>${esc(p.date)}</time>` : ""}</div>
-          <h3>${esc(p.name)}</h3>
-          ${p.text ? `<p class="prow-text">${esc(p.text)}</p>` : ""}
-          <div class="prow-prog">
-            <div class="ring" style="--p:${total}"><span>${total}<small>%</small></span></div>
-            <ul class="bars">${items.map((it) => `<li><div class="bar-label"><span>${esc(it.label)}</span><span>${pct(it.percent)}%</span></div><div class="progress"><span style="width:${pct(it.percent)}%"></span></div></li>`).join("")}</ul>
-          </div>
-          ${ups}
-        </div>
-      </article>`;
-    }).join("") || "<p>登録されたものはまだありません。</p>";
-
-    const sel = { category: "", status: "" };
-    const empty = document.createElement("p");
-    empty.className = "no-result"; empty.textContent = "該当するものはありません。"; empty.hidden = true;
-    prog.after(empty);
-    const apply = () => {
-      let n = 0;
-      prog.querySelectorAll(".prow").forEach((r) => {
-        const ok = (!sel.category || r.dataset.category === sel.category) && (!sel.status || r.dataset.status === sel.status);
-        r.hidden = !ok; if (ok) n++;
-      });
-      empty.hidden = n > 0;
+  // 路線図：駅をクリックでその駅の開発状況を表示。完成・終了は「過去の路線」へ
+  const PAST_ROUTE = ["完成", "終了", "停止中", "完了", "公開済み", "公開中"];
+  const mapsNow = document.getElementById("route-maps");
+  const mapsPast = document.getElementById("route-maps-past");
+  if (mapsNow && mapsPast) {
+    const clampP = (v) => Math.max(0, Math.min(100, Number(v) || 0));
+    const stClass = (st, p) => {
+      const t = st || "";
+      if (/完成|公開/.test(t) || (!t && p >= 100)) return "ok";
+      if (/完了/.test(t)) return "info";
+      if (/未着手|待機|予定|計画/.test(t) || (!t && p <= 0)) return "idle";
+      return "dev";
     };
-    bar.querySelectorAll(".filters").forEach((g) => g.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
-      g.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
-      sel[g.dataset.key] = b.dataset.v; apply();
-    })));
+    const routes = (S.routes || []).map((r, i) => ({ ...r, _i: i, _past: PAST_ROUTE.includes(r.status) }));
+    const pc = (v) => (/^#[0-9a-fA-F]{3,8}$/.test(v || "") ? v : "#00964a");
+
+    const mapHtml = (r) => {
+      const st = r.stations || [];
+      const avg = st.length ? Math.round(st.reduce((a, x) => a + clampP(x.percent), 0) / st.length) : 0;
+      const cur = Math.max(0, st.findIndex((x) => clampP(x.percent) < 100));
+      const start = st.length && st.every((x) => clampP(x.percent) >= 100) ? st.length - 1 : cur;
+      const ups = (r.updates || []).length
+        ? `<details class="updates"><summary>更新履歴を見る（${r.updates.length}）</summary><dl>${r.updates.map((u) => `<dt>${esc(u.date)}</dt><dd>${esc(u.text)}</dd>`).join("")}</dl></details>` : "";
+      return `<article class="rmap${r._past ? " is-past" : ""}" style="--c:${pc(r.color)};--n:${Math.max(st.length, 1)};--fill:${avg}%" data-start="${start}">
+        <header class="rmap-head">
+          <div><h3>${esc(r.title)}<span class="rmap-sub">路線図</span></h3>${r.note ? `<p>${esc(r.note)}</p>` : ""}</div>
+          <div class="rmap-tags">${r.badge ? `<span class="rmap-badge">${esc(r.badge)}</span>` : ""}${r.date ? `<time>${esc(r.date)}</time>` : ""}</div>
+        </header>
+        <div class="rmap-track" role="tablist" aria-label="${esc(r.title)} の駅">
+          <span class="rmap-line" aria-hidden="true"></span>
+          ${st.map((x, k) => {
+            const p = clampP(x.percent);
+            return `<button class="rst rst-${stClass(x.status, p)}" role="tab" aria-selected="false" data-k="${k}" type="button">
+              <span class="rst-node" aria-hidden="true"></span>
+              <span class="rst-name">${esc(x.name)}</span>
+              <span class="rst-en">${esc(x.en || "")}</span>
+              <span class="rst-badge">${esc(x.status || p + "%")}</span>
+            </button>`;
+          }).join("")}
+        </div>
+        <div class="rmap-panel" role="tabpanel" aria-live="polite"></div>
+        <div class="rmap-foot"><span>路線全体の開発完了率 <strong>${avg}%</strong></span>${ups}</div>
+      </article>`;
+    };
+    const mount = (host, list) => {
+      host.innerHTML = list.map(mapHtml).join("");
+      host.querySelectorAll(".rmap").forEach((el, idx) => {
+        const r = list[idx], st = r.stations || [];
+        const panel = el.querySelector(".rmap-panel");
+        const show = (k) => {
+          const x = st[k]; if (!x) { panel.hidden = true; return; }
+          const p = clampP(x.percent);
+          el.querySelectorAll(".rst").forEach((b) => b.setAttribute("aria-selected", +b.dataset.k === k));
+          panel.className = `rmap-panel rst-${stClass(x.status, p)}`;
+          panel.innerHTML = `<div class="rp-head"><h4>${esc(x.name)}駅${x.en ? ` <span>(${esc(x.en)} Station)</span>` : ""}</h4><span class="rp-pct">開発完了率 ${p}%</span></div>
+            <div class="progress"><span style="width:${p}%"></span></div>
+            <p>${esc(x.text || "この駅の詳細は準備中です。")}</p>`;
+        };
+        el.querySelectorAll(".rst").forEach((b) => b.addEventListener("click", () => show(+b.dataset.k)));
+        show(+el.dataset.start);
+      });
+    };
+    const now = routes.filter((r) => !r._past), past = routes.filter((r) => r._past);
+    mount(mapsNow, now);
+    if (!now.length) mapsNow.innerHTML = '<p class="no-result">現在開発中の路線はありません。</p>';
+    mount(mapsPast, past);
+    const ph = document.getElementById("past-head");
+    if (ph) ph.hidden = !past.length;
   }
 
   // ABOUT

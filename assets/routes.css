@@ -1,0 +1,65 @@
+/* ===== 路線図（ROUTE/PROGRESS） ===== */
+.rmap{--line:#cfd9d3;background:#fff;border:1px solid #dbe5df;border-radius:18px;padding:28px 28px 20px;box-shadow:0 1px 2px rgba(20,40,30,.04),0 8px 24px rgba(20,40,30,.05);margin-bottom:24px}
+.rmap.is-past{--c:#6b7c93}
+.rmap-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px 20px;margin-bottom:20px}
+.rmap-head h3{margin:0;font-size:22px;line-height:1.35;letter-spacing:.02em}
+.rmap-sub{margin-left:10px;font-size:13px;font-weight:700;color:var(--c)}
+.rmap-head p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.rmap-tags{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+.rmap-badge{background:color-mix(in srgb,var(--c) 12%,#fff);color:var(--c);border:1px solid color-mix(in srgb,var(--c) 35%,#fff);font-weight:700;font-size:12px;border-radius:999px;padding:5px 14px}
+
+.rmap-track{position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr);background:#f6f9f7;border:1px solid #e4ece7;border-radius:14px;padding:34px 8px 22px}
+.rmap-line{position:absolute;top:52px;left:calc(100% / (2 * var(--n)));right:calc(100% / (2 * var(--n)));height:8px;border-radius:4px;transform:translateY(-50%);background:linear-gradient(90deg,var(--c) var(--fill),var(--line) var(--fill))}
+.rst{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:0 2px;font:inherit;color:inherit;cursor:pointer;min-width:0}
+.rst-node{position:relative;width:36px;height:36px;border-radius:50%;background:#fff;border:3px solid var(--c);box-shadow:0 0 0 5px #f6f9f7;margin-bottom:10px;transition:transform .18s,box-shadow .18s,background .18s}
+.rst-node::after{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--c);transition:transform .18s}
+.rst:hover .rst-node{transform:scale(1.1)}
+.rst[aria-selected="true"] .rst-node{transform:scale(1.18);background:color-mix(in srgb,var(--c) 14%,#fff);box-shadow:0 0 0 5px #f6f9f7,0 0 0 8px color-mix(in srgb,var(--c) 28%,transparent)}
+.rst-idle .rst-node{border-color:#aab6af}.rst-idle .rst-node::after{background:#aab6af;transform:scale(.45)}
+.rst-name{font-weight:700;font-size:16px;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere;text-align:center}
+.rst[aria-selected="true"] .rst-name{color:var(--c)}
+.rst-en{font-size:10px;color:#8a978f;letter-spacing:.02em;text-align:center;overflow-wrap:anywhere}
+.rst-badge{margin-top:4px;font-size:11px;font-weight:700;border-radius:6px;padding:2px 9px;white-space:nowrap}
+.rst-ok .rst-badge{background:#d9f4e3;color:#0d7a3e}
+.rst-dev .rst-badge{background:#fdebc2;color:#a15c00}
+.rst-info .rst-badge{background:#dbe9fd;color:#1d5fc4}
+.rst-idle .rst-badge{background:#e8ecea;color:#5f6d66}
+.rst:focus-visible{outline:2px solid var(--c);outline-offset:4px;border-radius:8px}
+
+.rmap-panel{margin-top:16px;border-radius:14px;padding:18px 22px;background:color-mix(in srgb,var(--c) 7%,#fff);border:1px solid color-mix(in srgb,var(--c) 28%,#fff);animation:rpIn .22s ease-out}
+@keyframes rpIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.rmap-panel[hidden]{display:none}
+.rp-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;margin-bottom:10px}
+.rp-head h4{margin:0;font-size:18px}
+.rp-head h4 span{font-size:13px;font-weight:400;color:var(--muted)}
+.rp-pct{background:var(--c);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:4px 14px}
+.rmap-panel .progress{height:6px;margin:0 0 12px;background:color-mix(in srgb,var(--c) 14%,#e3e3e3)}
+.rmap-panel .progress span{background:var(--c)}
+.rmap-panel p{margin:0;font-size:14px;color:#3d4a43}
+.rmap-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 20px;margin-top:14px;font-size:13px;color:var(--muted)}
+.rmap-foot strong{color:var(--c);font-size:16px}
+.rmap-foot .updates{margin:0}
+
+.sub-head{margin:40px 0 16px;font-size:16px;color:var(--muted);display:flex;align-items:center;gap:12px}
+.sub-head::after{content:"";flex:1;height:1px;background:#d7dfdb}
+.sub-head[hidden]{display:none}
+
+/* スマホ：路線図を縦に */
+@media (max-width:680px){
+  .rmap{padding:20px 16px 16px}
+  .rmap-track{grid-template-columns:1fr;gap:6px;padding:16px 12px 16px 12px}
+  .rmap-line{top:34px;bottom:34px;left:30px;right:auto;width:8px;height:auto;transform:none;background:linear-gradient(180deg,var(--c) var(--fill),var(--line) var(--fill))}
+  .rst{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:2px 12px;padding:6px 0}
+  .rst-node{margin:0 8px 0 0;flex:none}
+  .rst-name{font-size:16px;text-align:left}
+  .rst-en{text-align:left}
+  .rst-badge{margin:0 0 0 auto}
+}
+
+/* ===== NEWS（路線・開発状況ページ）：枠を使わない年表風 ===== */
+#news .news-list{gap:0;position:relative;padding-left:22px}
+#news .news-list::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:#d7e2dc}
+#news .news-card{position:relative;border:0;border-radius:0;padding:4px 0 26px}
+#news .news-card::before{content:"";position:absolute;left:-22px;top:9px;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--green)}
+#news .news-card h3{margin:6px 0 4px;font-size:18px}
+#news .news-card p{font-weight:400;font-size:14px;color:#3d4a43}

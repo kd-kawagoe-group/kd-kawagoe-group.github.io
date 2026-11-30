@@ -22,7 +22,7 @@ allow = {"zoomable", "noimg", "is-past", "no-media", "media", "live", "gs", "s-d
 missing = sorted(c for c in used if f".{c}" not in css and c not in allow)
 
 # 主要なページの部品が CSS にあるか
-required = [".cname", ".cd-avatar", ".pill-x", ".creator-tabs", ".prow", ".filters", ".news-card",
+required = [".rmap", ".rst", ".cname", ".cd-avatar", ".pill-x", ".creator-tabs", ".prow", ".filters", ".news-card",
             ".game-band", ".alist", ".discord-big", ".lightbox"]
 missing += [r for r in required if r not in css]
 
