@@ -26,9 +26,7 @@ img{max-width:100%;display:block}
 
 /* hero */
 .hero{height:clamp(220px,39vw,520px);background:url(hero.webp) center/cover no-repeat}
-.page-hero{height:clamp(140px,20vw,240px);background:url(hero.webp) center 60%/cover no-repeat;position:relative}
-.page-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent,rgba(26,37,64,.55))}
-.page-hero h1{position:absolute;left:0;right:0;bottom:16px;margin:0 auto;max-width:1100px;padding:0 24px;color:#fff;font-size:clamp(26px,4vw,40px);z-index:1;letter-spacing:.04em}
+.page-hero{height:clamp(140px,20vw,240px);background:url(hero.webp) center 55%/cover no-repeat}
 
 /* sections */
 main{display:block}
