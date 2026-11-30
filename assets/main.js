@@ -198,7 +198,7 @@
           <div><h3>${esc(r.title)}<span class="rmap-sub">路線図</span></h3>${r.note ? `<p>${esc(r.note)}</p>` : ""}</div>
           <div class="rmap-tags">${r.badge ? `<span class="rmap-badge">${esc(r.badge)}</span>` : ""}${r.date ? `<time>${esc(r.date)}</time>` : ""}</div>
         </header>
-        <div class="rmap-track" role="tablist" aria-label="${esc(r.title)} の駅">
+        <div class="rmap-scroll"><div class="rmap-track" role="tablist" aria-label="${esc(r.title)} の駅">
           <span class="rmap-line" aria-hidden="true"></span>
           ${st.map((x, k) => {
             const p = clampP(x.percent);
@@ -209,7 +209,8 @@
               <span class="rst-badge">${esc(x.status || p + "%")}</span>
             </button>`;
           }).join("")}
-        </div>
+        </div></div>
+        ${st.length > 8 ? '<p class="rmap-hint">← 横にスクロールできます →</p>' : ""}
         <div class="rmap-panel" role="tabpanel" aria-live="polite"></div>
         <div class="rmap-foot"><span>路線全体の開発完了率 <strong>${avg}%</strong></span>${ups}</div>
       </article>`;

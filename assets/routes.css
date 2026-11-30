@@ -63,3 +63,9 @@
 #news .news-card::before{content:"";position:absolute;left:-22px;top:9px;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--green)}
 #news .news-card h3{margin:6px 0 4px;font-size:18px}
 #news .news-card p{font-weight:400;font-size:14px;color:#3d4a43}
+
+/* 駅が多い路線：横にスクロール */
+.rmap-scroll{overflow-x:auto;border-radius:14px;scrollbar-width:thin}
+.rmap-scroll .rmap-track{min-width:calc(var(--n) * 88px)}
+.rmap-hint{margin:6px 0 0;text-align:center;font-size:11px;color:#8a978f}
+@media (max-width:680px){.rmap-scroll .rmap-track{min-width:0}.rmap-hint{display:none}}
