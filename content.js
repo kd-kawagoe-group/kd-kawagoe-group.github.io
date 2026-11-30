@@ -46,8 +46,6 @@ const SITE = {
         image: "",
         video: "",
       },
-      { title: "コミュニティ", text: "2万人を超えるコミュニティで、イベントも開催中。", image: "", video: "" },
-      { title: "オリジナル車両", text: "メンバーが制作したオリジナルの車両・駅を収録。", image: "", video: "" },
     ],
   },
 
@@ -124,15 +122,21 @@ const SITE = {
   ],
 
   // ---------- 路線・開発状況（ROUTE/PROGRESS） ----------
-  // image  : images/progress/ に画像を入れてファイル名を書く（なければ ""）
-  // video  : 映像。YouTube のURL（https://youtu.be/…）か、images/progress/ に入れた mp4（なければ ""）
-  // status : "完成" "制作中" "計画中" "停止中" など自由
-  // color  : カードの色（例 "#00775a" 緑, "#0b3c78" 紺, "#e07a12" オレンジ, "#c0392b" 赤）
-  // items  : 細かい進捗。label と percent(0〜100) をいくつでも
+  // 絞り込みボタンは category と status から自動で作られます。
+  //   category : 種類（例 "路線" "車両" "駅"）
+  //   status   : 状態（例 "制作中" "計画中" "完成" "停止中"）。「完成」「終了」「停止中」は"過去"扱いで下に並びます
+  //   date     : 開始日や完成日など（表示用の文字。並び順は上から書いた順）
+  //   image    : images/progress/ に画像を入れてファイル名を書く（なければ ""）。タップで拡大できます
+  //   video    : YouTube のURL か images/progress/ の mp4（なければ ""）
+  //   color    : 進捗バーの色（例 "#00775a" 緑, "#0b3c78" 紺, "#e07a12" オレンジ）
+  //   items    : 細かい進捗。label と percent(0〜100) をいくつでも（全体%は平均で自動計算）
+  //   updates  : 更新履歴（いつ何をしたか）。「更新履歴を見る」で開きます
   progress: [
     {
       name: "本線",
+      category: "路線",
       status: "制作中",
+      date: "2025年4月〜",
       color: "#00775a",
       image: "",
       video: "",
@@ -142,10 +146,16 @@ const SITE = {
         { label: "駅", percent: 60 },
         { label: "架線・信号", percent: 40 },
       ],
+      updates: [
+        { date: "2026年11月", text: "線路の敷設がほぼ完了" },
+        { date: "2026年8月", text: "制作を開始" },
+      ],
     },
     {
       name: "支線",
+      category: "路線",
       status: "計画中",
+      date: "",
       color: "#0b3c78",
       image: "",
       video: "",
@@ -154,10 +164,13 @@ const SITE = {
         { label: "線路", percent: 20 },
         { label: "駅", percent: 0 },
       ],
+      updates: [],
     },
     {
       name: "新型車両",
+      category: "車両",
       status: "制作中",
+      date: "",
       color: "#e07a12",
       image: "",
       video: "",
@@ -167,6 +180,20 @@ const SITE = {
         { label: "内装", percent: 50 },
         { label: "走行音", percent: 30 },
       ],
+      updates: [],
     },
+    // ↓ 完成したものを残すときの例（先頭の // を消して使う。status を "完成" にすると「過去」に入ります）
+    // {
+    //   name: "試作車両",
+    //   category: "車両",
+    //   status: "完成",
+    //   date: "2026年3月 完成",
+    //   color: "#0b3c78",
+    //   image: "images/progress/ファイル名.png",
+    //   video: "",
+    //   text: "説明",
+    //   items: [ { label: "全体", percent: 100 } ],
+    //   updates: [ { date: "2026年3月", text: "完成・公開" } ],
+    // },
   ],
 };

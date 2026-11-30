@@ -161,26 +161,59 @@
     if (h) { const i = people.findIndex((c) => c.name === h); if (i >= 0) open(i, false); }
   }
 
-  // ROUTE / PROGRESS
+  // ROUTE / PROGRESS：絞り込み（種類・状態）＋ 一覧。完成・終了などの"過去"は下に並ぶ
   const prog = document.getElementById("progress");
   if (prog) {
     const pct = (v) => Math.max(0, Math.min(100, Number(v) || 0));
     const color = (c) => (/^#[0-9a-fA-F]{3,8}$/.test(c || "") ? c : "#00775a");
-    prog.innerHTML = (S.progress || []).map((p) => {
+    const PAST = ["完成", "終了", "停止中", "完了", "公開済み", "公開中"];
+    const list = (S.progress || []).map((p, i) => ({ ...p, _i: i, _past: PAST.includes(p.status) }));
+    list.sort((a, b) => a._past - b._past || a._i - b._i);
+
+    const cats = [...new Set(list.map((p) => p.category).filter(Boolean))];
+    const stats = [...new Set(list.map((p) => p.status).filter(Boolean))];
+    const mk = (label, key, vals) => `<div class="filters" role="group" aria-label="${label}で絞り込み" data-key="${key}">
+      <span class="filter-label">${label}</span>${["すべて", ...vals].map((v, i) => `<button data-v="${i ? esc(v) : ""}" aria-pressed="${i === 0}">${esc(v)}</button>`).join("")}</div>`;
+    const bar = document.getElementById("progress-filters");
+    bar.innerHTML = (cats.length ? mk("種類", "category", cats) : "") + (stats.length > 1 ? mk("状態", "status", stats) : "");
+
+    prog.innerHTML = list.map((p) => {
       const items = p.items && p.items.length ? p.items : [{ label: "進捗", percent: p.percent }];
       const total = Math.round(items.reduce((a, it) => a + pct(it.percent), 0) / items.length);
-      const col = color(p.color);
-      return `<article class="pcard" style="--c:${col}">
-        ${p.image ? `<img class="pcard-img zoomable" src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" data-remove="1" data-zoom="${esc(p.image)}" tabindex="0">` : `<div class="pcard-img pcard-noimg">${esc(p.name)}</div>`}
-        ${mediaHtml(p.video, p.name)}
-        <div class="pcard-body">
-          <div class="pcard-head"><h3>${esc(p.name)}</h3>${p.status ? `<span class="status">${esc(p.status)}</span>` : ""}</div>
-          ${p.text ? `<p>${esc(p.text)}</p>` : ""}
-          <div class="ring" style="--p:${total}"><span>${total}<small>%</small></span></div>
-          <ul class="bars">${items.map((it) => `<li><div class="bar-label"><span>${esc(it.label)}</span><span>${pct(it.percent)}%</span></div><div class="progress"><span style="width:${pct(it.percent)}%"></span></div></li>`).join("")}</ul>
+      const media = p.video ? mediaHtml(p.video, p.name) : p.image ? `<img class="prow-img zoomable" src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" data-remove="1" data-zoom="${esc(p.image)}" tabindex="0">` : "";
+      const ups = (p.updates || []).length
+        ? `<details class="updates"><summary>更新履歴を見る（${p.updates.length}）</summary><dl>${p.updates.map((u) => `<dt>${esc(u.date)}</dt><dd>${esc(u.text)}</dd>`).join("")}</dl></details>` : "";
+      return `<article class="prow${p._past ? " is-past" : ""}${media ? "" : " no-media"}" style="--c:${color(p.color)}" data-category="${esc(p.category || "")}" data-status="${esc(p.status || "")}">
+        ${media ? `<div class="prow-media">${media}</div>` : ""}
+        <div class="prow-body">
+          <div class="prow-meta">${p.category ? `<span class="tag" style="background:${color(p.color)}">${esc(p.category)}</span>` : ""}${p.status ? `<span class="status">${esc(p.status)}</span>` : ""}${p.date ? `<time>${esc(p.date)}</time>` : ""}</div>
+          <h3>${esc(p.name)}</h3>
+          ${p.text ? `<p class="prow-text">${esc(p.text)}</p>` : ""}
+          <div class="prow-prog">
+            <div class="ring" style="--p:${total}"><span>${total}<small>%</small></span></div>
+            <ul class="bars">${items.map((it) => `<li><div class="bar-label"><span>${esc(it.label)}</span><span>${pct(it.percent)}%</span></div><div class="progress"><span style="width:${pct(it.percent)}%"></span></div></li>`).join("")}</ul>
+          </div>
+          ${ups}
         </div>
       </article>`;
-    }).join("");
+    }).join("") || "<p>登録されたものはまだありません。</p>";
+
+    const sel = { category: "", status: "" };
+    const empty = document.createElement("p");
+    empty.className = "no-result"; empty.textContent = "該当するものはありません。"; empty.hidden = true;
+    prog.after(empty);
+    const apply = () => {
+      let n = 0;
+      prog.querySelectorAll(".prow").forEach((r) => {
+        const ok = (!sel.category || r.dataset.category === sel.category) && (!sel.status || r.dataset.status === sel.status);
+        r.hidden = !ok; if (ok) n++;
+      });
+      empty.hidden = n > 0;
+    };
+    bar.querySelectorAll(".filters").forEach((g) => g.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+      g.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      sel[g.dataset.key] = b.dataset.v; apply();
+    })));
   }
 
   // ABOUT
