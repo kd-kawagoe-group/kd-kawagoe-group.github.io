@@ -175,3 +175,15 @@ main{display:block}
 .live{color:#38d96b;font-size:11px}
 .game-play{background:var(--green);color:#fff;text-decoration:none;font-weight:700;font-size:14px;border-radius:999px;padding:8px 20px}
 .game-play:hover{filter:brightness(1.15)}
+
+/* inline link / news more / contact */
+.inline-link{color:var(--green);font-weight:700;text-underline-offset:3px}
+.inline-link:hover{text-decoration-thickness:2px}
+.news-more{text-align:right;margin:14px 0 0;font-size:14px}
+.news-more a{color:var(--green);font-weight:700}
+.news-more[hidden]{display:none}
+.contact-lead{font-size:20px;margin:0 0 8px}
+.discord-big{display:inline-flex;align-items:center;gap:12px;background:#5865f2;color:#fff;font-weight:700;font-size:18px;text-decoration:none;border-radius:999px;padding:14px 32px;margin-top:8px;transition:filter .15s,transform .15s}
+.discord-big svg{fill:currentColor}
+.discord-big:hover{filter:brightness(1.1);transform:translateY(-1px)}
+#news{scroll-margin-top:70px}

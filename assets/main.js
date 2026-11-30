@@ -47,18 +47,25 @@
     if (url) a.href = url; else a.remove();
   });
 
-  // NEWS
-  const list = document.getElementById("news-list");
-  if (list) {
-    list.innerHTML = (S.news || []).map((n) => `
+  // NEWS：ホームは最新の数件だけ、ROUTE/PROGRESS ページは過去ぶんも全部
+  const renderNews = (listId, filtersId, limit) => {
+    const list = document.getElementById(listId);
+    if (!list) return;
+    const all = S.news || [];
+    const shown = limit ? all.slice(0, limit) : all;
+    list.innerHTML = shown.map((n) => `
       <li class="news-card" data-tag="${esc(n.tag)}">
         <div class="news-meta"><time>${esc(n.date)}</time><span class="tag ${TAGS[n.tag] || "web"}">${esc(n.tag)}</span></div>
         <h3>${esc(n.title)}</h3>
         <p>${esc(n.text)}</p>
       </li>`).join("") || "<li>お知らせはまだありません。</li>";
-
-    const filters = document.getElementById("filters");
-    const tags = [...new Set((S.news || []).map((n) => n.tag))];
+    if (limit && all.length > limit) {
+      const more = document.getElementById("news-more");
+      if (more) more.hidden = false;
+    }
+    const filters = document.getElementById(filtersId);
+    if (!filters) return;
+    const tags = [...new Set(shown.map((n) => n.tag))];
     filters.innerHTML = ["すべて", ...tags].map((t, i) =>
       `<button data-filter="${i ? esc(t) : "all"}" aria-pressed="${i === 0}">${esc(t)}</button>`).join("");
     filters.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
@@ -67,7 +74,9 @@
         c.hidden = b.dataset.filter !== "all" && c.dataset.tag !== b.dataset.filter;
       });
     }));
-  }
+  };
+  renderNews("news-list", "filters", Number(S.newsLimit) || 3);
+  renderNews("news-list-all", "filters-all", 0);
 
   // CREATORS：タブ + 名前の一覧 → 名前をクリックで詳細画面（デザイン CREATERS）
   const cr = document.getElementById("creators");
@@ -219,7 +228,10 @@
   // ABOUT
   const ab = S.about;
   const lead = document.getElementById("about-lead");
-  if (lead && ab) lead.innerHTML = (ab.lead || []).map((t) => `<p>${esc(t)}</p>`).join("");
+  // 文中の [表示する文字](リンク先) をリンクにする（リンク先は https:// か ○○.html のみ）
+  const linkify = (t) => esc(t).replace(/\[([^\]]+)\]\(([^)\s"<>]+)\)/g, (m, txt, url) =>
+    /^(https?:\/\/|[\w./-]+\.html(#[\w%.-]*)?$)/.test(url) ? `<a class="inline-link" href="${url}"${/^https?:/.test(url) ? ' target="_blank" rel="noopener"' : ""}>${txt}</a>` : m);
+  if (lead && ab) lead.innerHTML = (ab.lead || []).map((t) => `<p>${linkify(t)}</p>`).join("");
   const cards = document.getElementById("about-cards");
   if (cards && ab) {
     cards.innerHTML = (ab.cards || []).map((c) => `
