@@ -4,6 +4,78 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const TAGS = { "開発進捗": "dev", "車両": "car", "イベント": "event", "路線開発": "route", "Webサイト": "web" };
 
+  // ===== 日本語 / English の自動切り替え =====
+  // ブラウザの言語が日本語なら日本語、それ以外は英語。右上の「JA / EN」で手動でも切り替えられます。
+  // （?lang=en や ?lang=ja をURLに付けても指定できます）
+  const LANG = (() => {
+    try {
+      const q = new URLSearchParams(location.search).get("lang");
+      if (q === "ja" || q === "en") localStorage.setItem("kd-lang", q);
+      const saved = localStorage.getItem("kd-lang");
+      if (saved === "ja" || saved === "en") return saved;
+    } catch (e) {}
+    return /^ja/i.test(navigator.language || "ja") ? "ja" : "en";
+  })();
+  const EN = LANG === "en";
+  document.documentElement.lang = LANG;
+  // 画面の固定の文言（日本語 → 英語）。content.js に英語（_en）がない文章にも、ここにあれば使われます。
+  const UI = {
+    "すべて": "All", "お知らせはまだありません。": "No news yet.", "詳しく見る ›": "View details ›",
+    "クリエイターはまだ登録されていません。": "No creators registered yet.",
+    "〇主な活動履歴": "Activity history", "〇アカウント・リンク": "Accounts & links", "‹ 一覧にもどる": "‹ Back to list",
+    "路線図": "Route map", "この駅の詳細は準備中です。": "Details for this station are coming soon.",
+    "現在開発中の路線はありません。": "No routes are currently in development.", "← 横にスクロールできます →": "← Scroll sideways →",
+    "各駅をクリックすると、現在の開発ステータスを確認できます。": "Click a station to see its current development status.",
+    "開発進捗": "Progress", "車両": "Vehicles", "イベント": "Events", "路線開発": "Route dev", "Webサイト": "Website",
+    "未着手": "Not started", "開発中": "In development", "制作中": "In production", "計画中": "Planned", "待機中": "On standby",
+    "予定": "Planned", "完成": "Completed", "線路完了": "Track done", "停止中": "Suspended", "終了": "Ended", "完了": "Done",
+    "モデラ―": "Modeler", "モデラー": "Modeler", "プログラマー": "Programmer", "開発者": "Developer", "広報": "PR",
+    "代表": "Representative", "代表取締役": "Representative Director",
+    "CEO〈最高経営責任者〉": "CEO", "CCO〈最高執行責任者〉": "CCO",
+    "得意なこと": "Skills", "紹介文": "Bio", "活動内容": "Activity",
+  };
+  const tr = (v) => (EN && typeof v === "string" && UI[v]) || v;
+  // 項目の英語版（xxx_en）があれば英語のときそちらを使う。なければ日本語（辞書にあれば辞書の英語）
+  const T = (o, k) => {
+    if (!o) return "";
+    const v = EN && o[k + "_en"] ? o[k + "_en"] : o[k];
+    return tr(v);
+  };
+  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  // 「2026年11月16日〜」→「Nov 16, 2026 –」。date_en を書けばそちらが優先
+  const dateT = (o) => {
+    if (!EN) return o.date || "";
+    if (o.date_en) return o.date_en;
+    return String(o.date || "")
+      .replace(/(\d{4})年(\d{1,2})月(\d{1,2})日/g, (m, y, mo, d) => `${MON[mo - 1] || mo} ${+d}, ${y}`)
+      .replace(/(\d{4})年(\d{1,2})月/g, (m, y, mo) => `${MON[mo - 1] || mo} ${y}`)
+      .replace(/〜/g, " –").replace(/\s*完成/, " (completed)").replace(/から$/, " –");
+  };
+  const roleT = (c) => (EN && c.role_en) ? c.role_en : tr(c.role || c.group || "");
+  const stName = (x) => (EN ? (x.name_en || x.en || x.name) : x.name);
+
+  // 画面の固定の文言（HTML の data-en / data-en-html）を英語にする
+  if (EN) {
+    document.querySelectorAll("[data-en]").forEach((el) => { el.textContent = el.dataset.en; });
+    document.querySelectorAll("[data-en-html]").forEach((el) => { el.innerHTML = el.dataset.enHtml; });
+    const ti = document.querySelector("title");
+    if (ti && ti.dataset.en) document.title = ti.dataset.en;
+  }
+  // 言語の切り替えボタン
+  (() => {
+    const inner = document.querySelector(".header-inner");
+    if (!inner) return;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "lang-btn";
+    b.setAttribute("aria-label", EN ? "Switch language to Japanese" : "言語を英語に切り替え");
+    b.innerHTML = `<span class="${EN ? "" : "on"}">JA</span><span class="sep">/</span><span class="${EN ? "on" : ""}">EN</span>`;
+    b.addEventListener("click", () => {
+      try { localStorage.setItem("kd-lang", EN ? "ja" : "en"); } catch (e) {}
+      location.reload();
+    });
+    inner.appendChild(b);
+  })();
+
   const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "");
   // ===== Discord 風の書き方（Markdown）=====
   // 行ごと: "# 大見出し" "## 中見出し" "### 小見出し" "-# 小さい文字" "> 引用" "- リスト"
@@ -94,10 +166,10 @@
     const shown = limit ? all.slice(0, limit) : all;
     list.innerHTML = shown.map((n) => `
       <li class="news-card" data-tag="${esc(n.tag)}">
-        <div class="news-meta"><time>${esc(n.date)}</time><span class="tag ${TAGS[n.tag] || "web"}">${esc(n.tag)}</span></div>
-        <h3>${esc(n.title)}</h3>
-        <div class="md">${md(n.text)}</div>
-      </li>`).join("") || "<li>お知らせはまだありません。</li>";
+        <div class="news-meta"><time>${esc(dateT(n))}</time><span class="tag ${TAGS[n.tag] || "web"}">${esc(tr(n.tag))}</span></div>
+        <h3>${esc(T(n, "title"))}</h3>
+        <div class="md">${md(T(n, "text"))}</div>
+      </li>`).join("") || `<li>${tr("お知らせはまだありません。")}</li>`;
     if (limit && all.length > limit) {
       const more = document.getElementById("news-more");
       if (more) more.hidden = false;
@@ -106,7 +178,7 @@
     if (!filters) return;
     const tags = [...new Set(shown.map((n) => n.tag))];
     filters.innerHTML = ["すべて", ...tags].map((t, i) =>
-      `<button data-filter="${i ? esc(t) : "all"}" aria-pressed="${i === 0}">${esc(t)}</button>`).join("");
+      `<button data-filter="${i ? esc(t) : "all"}" aria-pressed="${i === 0}">${esc(tr(t))}</button>`).join("");
     filters.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
       filters.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
       list.querySelectorAll(".news-card").forEach((c) => {
@@ -138,7 +210,7 @@
         : `<div class="${cls} noimg">${initial}</div>`;
     };
     const histText = (h) => {
-      let t = esc(h.text);   // 最後に mdInline をかける（下の return）
+      let t = esc(T(h, "text"));   // 最後に mdInline をかける（下の return）
       if (h.game) {
         const g = esc(h.game), u = safeUrl(h.gameUrl);
         const rep = u ? `<a class="game" href="${esc(u)}" target="_blank" rel="noopener">${g}</a>` : `<span class="game">${g}</span>`;
@@ -153,7 +225,7 @@
     const extra = [...new Set(people.map((c) => c.group).filter((g) => g && !groups.includes(g)))];
     const allGroups = [...used, ...extra];
     tabs.innerHTML = ["すべて", ...allGroups].map((g, i) =>
-      `<button data-group="${i ? esc(g) : "all"}" aria-pressed="${i === 0}">${esc(g)}</button>`).join("");
+      `<button data-group="${i ? esc(g) : "all"}" aria-pressed="${i === 0}">${esc(tr(g))}</button>`).join("");
 
     const rank = (g) => { const i = allGroups.indexOf(g); return i < 0 ? 999 : i; };
     const sorted = people.map((c, i) => ({ c, i })).sort((a, b) => rank(a.c.group) - rank(b.c.group) || a.i - b.i);
@@ -163,13 +235,13 @@
       <button class="cname${c.font === "pixel" ? " font-pixel" : ""}" data-group="${esc(c.group)}" data-i="${i}">
         ${avatar(c, "cname-avatar")}
         <span class="cname-text">
-          <span class="cname-role">${esc(c.role || c.group || "")}</span>
-          <span class="cname-name">${esc(c.name)}${c.reading ? `<small>（${esc(c.reading)}）</small>` : ""}</span>
-          ${c.skills ? `<span class="cname-skills">${esc(c.skills)}</span>` : ""}
-          ${[].concat(c.bio || [])[0] ? `<span class="cname-bio">${esc(mdPlain([].concat(c.bio)[0]))}</span>` : ""}
-          <span class="cname-go">詳しく見る ›</span>
+          <span class="cname-role">${esc(roleT(c))}</span>
+          <span class="cname-name">${esc(T(c, "name"))}${!EN && c.reading ? `<small>（${esc(c.reading)}）</small>` : ""}</span>
+          ${T(c, "skills") ? `<span class="cname-skills">${esc(T(c, "skills"))}</span>` : ""}
+          ${[].concat(T(c, "bio") || [])[0] ? `<span class="cname-bio">${esc(mdPlain(tr([].concat(T(c, "bio"))[0])))}</span>` : ""}
+          <span class="cname-go">${tr("詳しく見る ›")}</span>
         </span>
-      </button>`).join("") || "<p>クリエイターはまだ登録されていません。</p>";
+      </button>`).join("") || `<p>${tr("クリエイターはまだ登録されていません。")}</p>`;
 
     const showList = (group) => {
       detail.hidden = true; detail.innerHTML = ""; cr.hidden = false;
@@ -188,16 +260,16 @@
       cr.hidden = true; detail.hidden = false;
       detail.className = c.font === "pixel" ? "font-pixel" : "";
       detail.innerHTML = `
-        <h2 class="cd-name">${esc(c.name)}${c.reading ? `(${esc(c.reading)})` : ""}</h2>
+        <h2 class="cd-name">${esc(T(c, "name"))}${!EN && c.reading ? `(${esc(c.reading)})` : ""}</h2>
         ${avatar(c, "cd-avatar")}
-        ${c.skills ? `<p class="cd-skills">${esc(c.skills)}</p>` : ""}
-        <p class="cd-role">${esc(c.role || c.group || "")}</p>
-        <div class="cd-bio md">${[].concat(c.bio || []).map((t) => md(t)).join("")}</div>
-        ${(c.history || []).length ? `<hr><h3>〇主な活動履歴</h3>
-          <dl class="cd-history">${c.history.map((h) => `<dt>${esc(h.date)}</dt><dd>：${histText(h)}</dd>`).join("")}</dl>` : ""}
-        ${sites.length ? `<hr><h3>〇アカウント・リンク</h3>
+        ${T(c, "skills") ? `<p class="cd-skills">${esc(T(c, "skills"))}</p>` : ""}
+        <p class="cd-role">${esc(roleT(c))}</p>
+        <div class="cd-bio md">${[].concat(T(c, "bio") || []).map((t) => md(tr(t))).join("")}</div>
+        ${(c.history || []).length ? `<hr><h3>${tr("〇主な活動履歴")}</h3>
+          <dl class="cd-history">${c.history.map((h) => `<dt>${esc(dateT(h))}</dt><dd>${EN ? ": " : "："}${histText(h)}</dd>`).join("")}</dl>` : ""}
+        ${sites.length ? `<hr><h3>${tr("〇アカウント・リンク")}</h3>
           <div class="cd-sites">${sites.map((x) => `<a class="pill pill-${x.k}" href="${esc(x.u)}" target="_blank" rel="noopener">${ICON[x.k] || ""}${esc(x.label)}</a>`).join("")}</div>` : ""}
-        <button class="cd-back" type="button">‹ 一覧にもどる</button>`;
+        <button class="cd-back" type="button">${tr("‹ 一覧にもどる")}</button>`;
       detail.querySelector(".cd-back").addEventListener("click", () => showList("all"));
       if (push) history.replaceState(null, "", "#" + encodeURIComponent(c.name));
       window.scrollTo({ top: document.querySelector(".section").offsetTop - 60, behavior: "smooth" });
@@ -231,27 +303,27 @@
       const cur = Math.max(0, st.findIndex((x) => clampP(x.percent) < 100));
       const start = st.length && st.every((x) => clampP(x.percent) >= 100) ? st.length - 1 : cur;
       const ups = (r.updates || []).length
-        ? `<details class="updates"><summary>更新履歴を見る（${r.updates.length}）</summary><dl>${r.updates.map((u) => `<dt>${esc(u.date)}</dt><dd>${mdInline(esc(u.text))}</dd>`).join("")}</dl></details>` : "";
+        ? `<details class="updates"><summary>${EN ? `View update history (${r.updates.length})` : `更新履歴を見る（${r.updates.length}）`}</summary><dl>${r.updates.map((u) => `<dt>${esc(dateT(u))}</dt><dd>${mdInline(esc(T(u, "text")))}</dd>`).join("")}</dl></details>` : "";
       return `<article class="rmap${r._past ? " is-past" : ""}" style="--c:${pc(r.color)};--n:${Math.max(st.length, 1)};--fill:${avg}%" data-start="${start}">
         <header class="rmap-head">
-          <div><h3>${esc(r.title)}<span class="rmap-sub">路線図</span></h3>${r.note ? `<p>${mdInline(esc(r.note))}</p>` : ""}</div>
-          <div class="rmap-tags">${r.badge ? `<span class="rmap-badge">${esc(r.badge)}</span>` : ""}${r.date ? `<time>${esc(r.date)}</time>` : ""}</div>
+          <div><h3>${esc(T(r, "title"))}<span class="rmap-sub">${tr("路線図")}</span></h3>${r.note ? `<p>${mdInline(esc(T(r, "note")))}</p>` : ""}</div>
+          <div class="rmap-tags">${r.badge ? `<span class="rmap-badge">${esc(T(r, "badge"))}</span>` : ""}${r.date ? `<time>${esc(dateT(r))}</time>` : ""}</div>
         </header>
-        <div class="rmap-scroll"><div class="rmap-track" role="tablist" aria-label="${esc(r.title)} の駅">
+        <div class="rmap-scroll"><div class="rmap-track" role="tablist" aria-label="${esc(T(r, "title"))}${EN ? " stations" : " の駅"}">
           <span class="rmap-line" aria-hidden="true"></span>
           ${st.map((x, k) => {
             const p = clampP(x.percent);
             return `<button class="rst rst-${stClass(x.status, p)}" role="tab" aria-selected="false" data-k="${k}" type="button">
               <span class="rst-node" aria-hidden="true"></span>
-              <span class="rst-name">${esc(x.name)}</span>
-              <span class="rst-en">${esc(x.en || "")}</span>
-              <span class="rst-badge">${esc(x.status || p + "%")}</span>
+              <span class="rst-name">${esc(stName(x))}</span>
+              <span class="rst-en">${EN ? "" : esc(x.en || "")}</span>
+              <span class="rst-badge">${esc(x.status ? T(x, "status") : p + "%")}</span>
             </button>`;
           }).join("")}
         </div></div>
-        ${st.length > 8 ? '<p class="rmap-hint">← 横にスクロールできます →</p>' : ""}
+        ${st.length > 8 ? `<p class="rmap-hint">${tr("← 横にスクロールできます →")}</p>` : ""}
         <div class="rmap-panel" role="tabpanel" aria-live="polite"></div>
-        <div class="rmap-foot"><span>路線全体の開発完了率 <strong>${avg}%</strong></span>${ups}</div>
+        <div class="rmap-foot"><span>${EN ? "Overall completion" : "路線全体の開発完了率"} <strong>${avg}%</strong></span>${ups}</div>
       </article>`;
     };
     const mount = (host, list) => {
@@ -264,9 +336,9 @@
           const p = clampP(x.percent);
           el.querySelectorAll(".rst").forEach((b) => b.setAttribute("aria-selected", +b.dataset.k === k));
           panel.className = `rmap-panel rst-${stClass(x.status, p)}`;
-          panel.innerHTML = `<div class="rp-head"><h4>${esc(x.name)}駅${x.en ? ` <span>(${esc(x.en)} Station)</span>` : ""}</h4><span class="rp-pct">開発完了率 ${p}%</span></div>
+          panel.innerHTML = `<div class="rp-head"><h4>${EN ? `${esc(stName(x))} Station` : `${esc(x.name)}駅${x.en ? ` <span>(${esc(x.en)} Station)</span>` : ""}`}</h4><span class="rp-pct">${EN ? "Completion" : "開発完了率"} ${p}%</span></div>
             <div class="progress"><span style="width:${p}%"></span></div>
-            <div class="md">${md(x.text || "この駅の詳細は準備中です。")}</div>`;
+            <div class="md">${md((EN && x.text_en) || x.text || tr("この駅の詳細は準備中です。"))}</div>`;
         };
         el.querySelectorAll(".rst").forEach((b) => b.addEventListener("click", () => show(+b.dataset.k)));
         show(+el.dataset.start);
@@ -274,7 +346,7 @@
     };
     const now = routes.filter((r) => !r._past), past = routes.filter((r) => r._past);
     mount(mapsNow, now);
-    if (!now.length) mapsNow.innerHTML = '<p class="no-result">現在開発中の路線はありません。</p>';
+    if (!now.length) mapsNow.innerHTML = `<p class="no-result">${tr("現在開発中の路線はありません。")}</p>`;
     mount(mapsPast, past);
     const ph = document.getElementById("past-head");
     if (ph) ph.hidden = !past.length;
@@ -283,19 +355,19 @@
   // ABOUT
   const ab = S.about;
   const lead = document.getElementById("about-lead");
-  if (lead && ab) lead.innerHTML = (ab.lead || []).map((t) => md(t)).join("");
+  if (lead && ab) lead.innerHTML = [].concat(T(ab, "lead") || []).map((t) => md(t)).join("");
   const cards = document.getElementById("about-cards");
   if (cards && ab) {
     cards.innerHTML = (ab.cards || []).map((c) => `
       <article class="acard">
-        ${c.image ? zoomImg(c.image, c.title, "acard-img") : ""}
-        ${mediaHtml(c.video, c.title)}
+        ${c.image ? zoomImg(c.image, T(c, "title"), "acard-img") : ""}
+        ${mediaHtml(c.video, T(c, "title"))}
         <div class="acard-body">
-          <h3>${esc(c.title)}</h3>
-          ${c.text ? `<div class="md">${md(c.text)}</div>` : ""}
+          <h3>${esc(T(c, "title"))}</h3>
+          ${c.text ? `<div class="md">${md(T(c, "text"))}</div>` : ""}
           ${(c.items || []).length ? `<ul class="alist">${c.items.map((it) => `<li>
-            <span class="alist-name">${esc(it.name)}</span>${it.status ? `<span class="astatus s-${it.status === "開発中" ? "dev" : it.status === "完成" ? "done" : "plan"}">${esc(it.status)}</span>` : ""}
-            ${it.note ? `<span class="alist-note">${mdInline(esc(it.note))}</span>` : ""}</li>`).join("")}</ul>` : ""}
+            <span class="alist-name">${esc(T(it, "name"))}</span>${it.status ? `<span class="astatus s-${it.status === "開発中" ? "dev" : it.status === "完成" ? "done" : "plan"}">${esc(T(it, "status"))}</span>` : ""}
+            ${it.note ? `<span class="alist-note">${mdInline(esc(T(it, "note")))}</span>` : ""}</li>`).join("")}</ul>` : ""}
         </div>
       </article>`).join("");
   }
@@ -304,11 +376,13 @@
   const band = document.getElementById("game-band");
   const G = S.game || {};
   if (band && safeUrl(G.url)) {
-    const play = `<a class="game-play" href="${esc(G.url)}" target="_blank" rel="noopener">▶ Robloxでプレイ</a>`;
+    const play = `<a class="game-play" href="${esc(G.url)}" target="_blank" rel="noopener">${EN ? "▶ Play on Roblox" : "▶ Robloxでプレイ"}</a>`;
     band.innerHTML = `<div class="game-inner"><span class="game-title">河越電鉄 | Kawagoe Railway</span><span class="game-stats"></span>${play}</div>`;
     const stats = band.querySelector(".game-stats");
-    const fmt = (n) => Number(n).toLocaleString("ja-JP");
-    const render = (d) => { stats.innerHTML = `<span class="gs"><b class="live">●</b> プレイ中 <strong>${fmt(d.playing)}</strong>人</span><span class="gs">累計訪問 <strong>${fmt(d.visits)}</strong></span>`; };
+    const fmt = (n) => Number(n).toLocaleString(EN ? "en-US" : "ja-JP");
+    const render = (d) => { stats.innerHTML = EN
+      ? `<span class="gs"><b class="live">●</b> <strong>${fmt(d.playing)}</strong> playing</span><span class="gs">Total visits <strong>${fmt(d.visits)}</strong></span>`
+      : `<span class="gs"><b class="live">●</b> プレイ中 <strong>${fmt(d.playing)}</strong>人</span><span class="gs">累計訪問 <strong>${fmt(d.visits)}</strong></span>`; };
     const KEY = "kd-game-stats";
     try {
       const c = JSON.parse(sessionStorage.getItem(KEY) || "null");
