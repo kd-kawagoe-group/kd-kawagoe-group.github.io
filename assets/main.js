@@ -124,7 +124,7 @@
       <button class="cname" data-group="${esc(c.group)}" data-i="${i}">
         ${avatar(c, "cname-avatar")}
         <span class="cname-text">
-          <span class="cname-role">河越電鉄(KAWAGOE GROUP) ${esc(c.role || c.group || "")}</span>
+          <span class="cname-role">${esc(c.role || c.group || "")}</span>
           <span class="cname-name">${esc(c.name)}${c.reading ? `<small>（${esc(c.reading)}）</small>` : ""}</span>
           ${c.skills ? `<span class="cname-skills">${esc(c.skills)}</span>` : ""}
           ${[].concat(c.bio || [])[0] ? `<span class="cname-bio">${esc([].concat(c.bio)[0])}</span>` : ""}
@@ -151,7 +151,7 @@
         <h2 class="cd-name">${esc(c.name)}${c.reading ? `(${esc(c.reading)})` : ""}</h2>
         ${avatar(c, "cd-avatar")}
         ${c.skills ? `<p class="cd-skills">${esc(c.skills)}</p>` : ""}
-        <p class="cd-role">河越電鉄(KAWAGOE GROUP)${esc(c.role || c.group || "")}</p>
+        <p class="cd-role">${esc(c.role || c.group || "")}</p>
         <div class="cd-bio">${[].concat(c.bio || []).map((t) => `<p>${esc(t)}</p>`).join("")}</div>
         ${(c.history || []).length ? `<hr><h3>〇主な活動履歴</h3>
           <dl class="cd-history">${c.history.map((h) => `<dt>${esc(h.date)}</dt><dd>：${histText(h)}</dd>`).join("")}</dl>` : ""}
