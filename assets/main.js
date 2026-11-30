@@ -95,7 +95,7 @@
     const avatar = (c, cls) => {
       const initial = esc((c.name || "?").trim().charAt(0).toUpperCase());
       return c.image
-        ? `<img class="${cls} zoomable" src="${esc(c.image)}" alt="${esc(c.name)}" loading="lazy" data-fallback="${initial}" data-zoom="${esc(c.image)}" tabindex="0">`
+        ? `<img class="${cls} zoomable" src="${esc(c.image)}" alt="${esc(c.name)}" width="200" height="200" loading="lazy" data-fallback="${initial}" data-zoom="${esc(c.image)}" tabindex="0">`
         : `<div class="${cls} noimg">${initial}</div>`;
     };
     const histText = (h) => {

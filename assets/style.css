@@ -187,3 +187,4 @@ main{display:block}
 .discord-big svg{fill:currentColor}
 .discord-big:hover{filter:brightness(1.1);transform:translateY(-1px)}
 #news{scroll-margin-top:70px}
+.prow-body{min-width:0}
