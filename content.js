@@ -106,7 +106,7 @@ const SITE = {
 
   // ---------- クリエイター（CREATORS） ----------
   // groups : 上のタブ。この順番で並びます。各クリエイターの group にどれかを書く
-  groups: ["CEO〈最高経営責任者〉", "開発者", "広報"],
+  groups: ["CEO〈最高経営責任者〉", "CCO〈最高執行責任者〉","開発者", "広報"],
 
   // 一覧に顔と名前が並び、クリックすると大きな詳細ページが開きます。
   //   image   : images/creators/ に画像を入れてファイル名を書く（なければ "" → 頭文字を表示）
@@ -178,16 +178,16 @@ const SITE = {
        sites: { x: "", instagram: "", youtube: "", booth: "", discord: "https://discord.com/users/1400426285129404478" },
     },
     {
-       name: "名前",
-       reading: "よみがな",
-       group: "代表取締役",
-       role: "代表",
+       name: "oioi masato",
+       reading: "おいおい まさと",
+       group: "CCO〈最高執行責任者〉",
+       role: "CCO〈最高執行責任者〉",
        image: "images/creators/ファイル名.png",
        skills: "得意なこと",
        bio: ["紹介文"],
        history: [ { date: "2025年1月", text: "活動内容" } ],
-       account: "",
-       sites: { x: "", instagram: "", youtube: "", booth: "", discord: "" },
+       account: "https://www.roblox.com/ja/users/9793341735/profile",
+       sites: { x: "", instagram: "", youtube: "", booth: "", discord: "https://discord.com/users/1105509004077183008" },
     },
     {
        name: "名前",
