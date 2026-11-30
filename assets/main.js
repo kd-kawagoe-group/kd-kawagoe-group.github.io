@@ -1,9 +1,3 @@
-// ===== アクセス記録の送信先 =====
-// tracker/ の Cloudflare Worker をデプロイしたら、その URL を入れてください。
-// 例: "https://kd-tracker.あなたのアカウント.workers.dev"
-// 空のままだと何も送信しません。
-const TRACKER_URL = "";
-
 (function () {
   // スマホ用メニュー
   const btn = document.querySelector(".menu-btn");
@@ -27,18 +21,4 @@ const TRACKER_URL = "";
     })
   );
 
-  // ページ閲覧の記録（IP は Worker 側でサーバーが取得。ブラウザからは送らない）
-  if (TRACKER_URL) {
-    const payload = JSON.stringify({
-      p: location.pathname + location.search,
-      t: document.title,
-      r: document.referrer || "",
-    });
-    try {
-      navigator.sendBeacon(
-        TRACKER_URL + "/t",
-        new Blob([payload], { type: "text/plain" })
-      );
-    } catch (e) {}
-  }
 })();
