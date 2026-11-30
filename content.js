@@ -57,7 +57,7 @@ const SITE = {
   // tag は次のどれか: "開発進捗" "車両" "イベント" "路線開発" "Webサイト"
   news: [
     {
-      date: "2026. 8. 10",
+      date: "2026. 11. 30",
       tag: "Webサイト",
       title: "河越電鉄｜Kawagoe Electric Railway 公式Webサイト開設",
       text: "Robloxゲーム「河越電鉄」の情報を発信する公式ポータルサイトを開設しました。車両や路線の開発進捗状況、公式コミュニティへのご案内を掲載していきます。",
@@ -100,13 +100,35 @@ const SITE = {
         { date: "2026年11月", text: "河越電鉄｜Kawagoe Electric Railwayの開発チームに加わる。" },
         { date: "2026年12月", text: "河越電鉄｜Kawagoe Electric Railwayのサイトデザインを考案、制作。" },
       ],
-      account: "",
+      account: "https://www.roblox.com/ja/users/11422211618/profile",
       sites: {
         x: "",
         instagram: "",
         youtube: "",
         booth: "",
         discord: "",
+      },
+       {
+      name: "Sigure_dao,
+      reading: "しぐれ",
+      group: "開発者",
+      role: "プログラマー",
+      image: "",
+      skills: "プログラミング",
+      bio: [
+        "どぱがきである",
+      ],
+      history: [
+        { date: "2026年11月", text: "河越電鉄｜Kawagoe Electric Railwayの開発チームに加わる。" },
+        { date: "2026年12月", text: "河越電鉄｜Kawagoe Electric Railwayのサイトデザインを考案、制作。" },
+      ],
+      account: "",
+      sites: {
+        x: "",
+        instagram: "",
+        youtube: "",
+        booth: "",
+        discord: "https://discord.com/users/1565492234999177367",
       },
     },
     // ↓ クリエイターを追加するときはコピーして使う（先頭の // を消す）
