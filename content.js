@@ -100,7 +100,7 @@ const SITE = {
         { date: "2026年11月", text: "河越電鉄｜Kawagoe Electric Railwayの開発チームに加わる。" },
         { date: "2026年12月", text: "河越電鉄｜Kawagoe Electric Railwayのサイトデザインを考案、制作。" },
       ],
-      account: "https://www.roblox.com/ja/users/11422211618/profile",
+      account: "",
       sites: {
         x: "",
         instagram: "",
@@ -113,7 +113,7 @@ const SITE = {
       reading: "しぐれ",
       group: "開発者",
       role: "プログラマー",
-      image: "",
+      image: "images/creators/sigur.webp",
       skills: "プログラミング",
       bio: [
         "どぱがきである",
@@ -122,7 +122,7 @@ const SITE = {
         { date: "2026年11月", text: "河越電鉄｜Kawagoe Electric Railwayの開発チームに加わる。" },
         { date: "2026年12月", text: "河越電鉄｜Kawagoe Electric Railwayのサイトデザインを考案、制作。" },
       ],
-      account: "",
+      account: "https://www.roblox.com/ja/users/11422211618/profile",
       sites: {
         x: "",
         instagram: "",
