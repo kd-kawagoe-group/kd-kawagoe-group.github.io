@@ -80,13 +80,17 @@
     const rank = (g) => { const i = allGroups.indexOf(g); return i < 0 ? 999 : i; };
     const sorted = people.map((c, i) => ({ c, i })).sort((a, b) => rank(a.c.group) - rank(b.c.group) || a.i - b.i);
 
-    // 名前の一覧
+    // 名前の一覧（写真の横に名前と紹介。クリックで詳細）
     cr.innerHTML = sorted.map(({ c, i }) => `
       <button class="cname" data-group="${esc(c.group)}" data-i="${i}">
         ${avatar(c, "cname-avatar")}
-        <span class="cname-text"><span class="cname-name">${esc(c.name)}${c.reading ? `<small>(${esc(c.reading)})</small>` : ""}</span>
-        <span class="cname-role">${esc(c.group)}${c.role ? ` ・ ${esc(c.role)}` : ""}</span></span>
-        <span class="cname-go" aria-hidden="true">›</span>
+        <span class="cname-text">
+          <span class="cname-role">河越電鉄(KAWAGOE GROUP) ${esc(c.role || c.group || "")}</span>
+          <span class="cname-name">${esc(c.name)}${c.reading ? `<small>（${esc(c.reading)}）</small>` : ""}</span>
+          ${c.skills ? `<span class="cname-skills">${esc(c.skills)}</span>` : ""}
+          ${[].concat(c.bio || [])[0] ? `<span class="cname-bio">${esc([].concat(c.bio)[0])}</span>` : ""}
+          <span class="cname-go">詳しく見る ›</span>
+        </span>
       </button>`).join("") || "<p>クリエイターはまだ登録されていません。</p>";
 
     const showList = (group) => {
