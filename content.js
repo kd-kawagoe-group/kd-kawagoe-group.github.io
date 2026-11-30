@@ -189,26 +189,26 @@ const SITE = {
   //   updates  : 更新履歴（新しいものを上に）
   routes: [
     {
-      title: "川越線（大宮〜川越 区間）",
+      title: "河越線",
       note: "各駅をクリックすると、現在の開発ステータスを確認できます。",
       badge: "完成後 α版として一般公開予定",
       color: "#00964a",
       status: "制作中",
       date: "2026年11月16日〜",
       stations: [
-        { name: "大宮",   en: "Omiya",        percent: 0, status: "未着手", text: "" },
-        { name: "日進",   en: "Nisshin",      percent: 0, status: "未着手", text: "" },
-        { name: "西大宮", en: "Nishi-Omiya",  percent: 0, status: "未着手", text: "" },
-        { name: "指扇",   en: "Sashiogi",     percent: 0, status: "未着手", text: "" },
-        { name: "南古谷", en: "Minami-Furuya", percent: 0, status: "未着手", text: "" },
-        { name: "川越",   en: "Kawagoe",      percent: 0, status: "未着手", text: "" },
+        { name: "大正",   en: "Taisyo",        percent: 0, status: "未着手", text: "" },
+        { name: "月進",   en: "Gesin",      percent: 0, status: "未着手", text: "" },
+        { name: "西大正", en: "Nishi-Taisyo",  percent: 0, status: "未着手", text: "" },
+        { name: "古茂塚",   en: "Komotsuka",     percent: 0, status: "未着手", text: "" },
+        { name: "南古屋", en: "Minami-Furuya", percent: 0, status: "未着手", text: "" },
+        { name: "河越",   en: "Kawagoe",      percent: 0, status: "未着手", text: "" },
       ],
       updates: [
         { date: "2026年11月16日", text: "制作を開始" },
       ],
     },
     {
-      title: "埼京線（大崎〜大宮 区間）",
+      title: "埼京線（大崎〜大宮 区間）仮",
       note: "各駅をクリックすると、現在の開発ステータスを確認できます。",
       badge: "川越線の完成後に作成開始",
       color: "#00a37e",
@@ -238,7 +238,7 @@ const SITE = {
       updates: [],
     },
     {
-      title: "りんかい線（大崎〜新木場 区間）の再現",
+      title: "りんかい線（大崎〜新木場 区間）仮",
       note: "各駅をクリックすると、現在の開発ステータスを確認できます。",
       badge: "埼京線の完成後に開発開始",
       color: "#0b5fb0",
