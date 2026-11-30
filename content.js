@@ -112,6 +112,7 @@ const SITE = {
   //   image   : images/creators/ に画像を入れてファイル名を書く（なければ "" → 頭文字を表示）
   //   history : 活動履歴。game に作品名を書くと、文中のその部分が緑色に（gameUrl を書くとリンクに）
   //   sites   : X・Instagramなどのリンク先URL。空 "" のものは表示されません
+  //   font    : "pixel" と書くと、この人の文字だけピクセル風のフォントになります（書かなければ通常）
   //   account : RobloxアカウントのURL（プロフィールページ）。「アカウント・リンク」の先頭に Roblox として表示。空 "" なら非表示
   creators: [
     {
@@ -150,7 +151,7 @@ const SITE = {
       image: "images/creators/sigur.webp",
       skills: "プログラミング",
       bio: [
-        "#どぱがきである",
+        "# どぱがきである",
       ],
       history: [
         { date: "2026年11月", text: "河越電鉄｜Kawagoe Electric Railwayの開発チームに加わる。" },
@@ -191,6 +192,7 @@ const SITE = {
     },
     {
        name: "StudiowikiGST",
+       font: "pixel",
        reading: "スタジオウィキ",
        group: "開発者",
        role: "開発者",
