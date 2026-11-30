@@ -1,0 +1,240 @@
+// =====================================================================
+//  河越電鉄サイト  ── 編集用ファイル ──
+//  サイトの文章・お知らせ・進捗・リンクは、このファイルだけ直せばOK。
+//
+//  編集のしかた（GitHub上で直接できます）:
+//    1. GitHub でこのファイル（content.js）を開く
+//    2. 右上の ✏️（鉛筆マーク）をクリック
+//    3. 書き換えて、緑の「Commit changes」を押す → 数分でサイトに反映
+//
+//  ルール: 文字は "" で囲む / 各項目のあとに , を付ける
+// =====================================================================
+
+const SITE = {
+
+  // ---------- 公式リンク ----------
+  links: {
+    roblox:  "https://www.roblox.com/ja/communities/800757954/Kawagoe-Railway#!/about",
+    youtube: "https://youtube.com/@kawagoerailway234",
+    discord: "https://discord.gg/HXBqhCrZdJ",
+  },
+
+  // ---------- ゲーム（人数表示） ----------
+  // Roblox のゲームページURL。プレイ中の人数・累計訪問数をサイトに表示します（取得できないときは表示しません）。
+  game: {
+    url: "https://www.roblox.com/ja/games/126746870840181/Kawagoe-Railway",
+    universeId: "10775676326",
+  },
+
+  // ---------- ABOUT ----------
+  // lead : 上の説明文（段落ごと）
+  // cards: 下のカード。items の status は "開発中" "予定" "完成" など自由。
+  //        image / video は任意（image は images/ に入れる。video は YouTube のURL か images/ の mp4）
+  about: {
+    lead: [
+      "河越電鉄（KAWAGOE GROUP）は、Roblox上で遊べるフリードライブ鉄道ゲームです。運転士として電車を自由に運転し、架空の路線を巡ることができます。",
+      "車両・駅・路線はすべてメンバーが一からモデリングしています。開発の様子は[こちら](route.html)からご覧いただけます。",
+    ],
+    cards: [
+      {
+        title: "フリードライブ",
+        items: [
+          { name: "川越線", status: "開発中", note: "" },
+          { name: "埼京線", status: "予定", note: "川越線の開発後、作成開始" },
+          { name: "りんかい線の再現", status: "予定", note: "埼京線の完成後、開発開始" },
+        ],
+        image: "",
+        video: "",
+      },
+    ],
+  },
+
+  // ---------- お知らせ（NEWS） ----------
+  // ホームには最新の newsLimit 件だけ表示。ROUTE/PROGRESS ページには過去ぶんも全部表示されます。
+  newsLimit: 3,
+
+  // 上に書いたものほど上に表示されます。新しいお知らせは一番上に追加してください。
+  // tag は次のどれか: "開発進捗" "車両" "イベント" "路線開発" "Webサイト"
+  news: [
+    {
+      date: "2026. 11. 30",
+      tag: "Webサイト",
+      title: "河越電鉄｜Kawagoe Electric Railway 公式Webサイト開設",
+      text: "Robloxゲーム「河越電鉄」の情報を発信する公式ポータルサイトを開設しました。車両や路線の開発進捗状況、公式コミュニティへのご案内を掲載していきます。",
+    },
+    // ↓ コピーして使ってください（先頭の // を消すと表示されます）
+    // {
+    //   date: "2026. 12. 1",
+    //   tag: "開発進捗",
+    //   title: "題名",
+    //   text: "詳細",
+    // },
+  ],
+
+  // ---------- クリエイター（CREATORS） ----------
+  // groups : 上のタブ。この順番で並びます。各クリエイターの group にどれかを書く
+  groups: ["代表取締役", "開発者", "広報"],
+
+  // 一覧に顔と名前が並び、クリックすると大きな詳細ページが開きます。
+  //   image   : images/creators/ に画像を入れてファイル名を書く（なければ "" → 頭文字を表示）
+  //   history : 活動履歴。game に作品名を書くと、文中のその部分が緑色に（gameUrl を書くとリンクに）
+  //   sites   : 活動サイトのURL。空 "" のものは表示されません
+  //   account : 「外部アカウントリンク」ボタンのURL（Robloxのプロフィールなど）。空なら非表示
+  creators: [
+    {
+      name: "Reo._.da",
+      reading: "れお",
+      group: "開発者",
+      role: "モデラ―",
+      image: "images/creators/reo.jpeg",
+      skills: "モデラ―・オーディオ編集・プログラミング・動画編集",
+      bio: [
+        "映像制作、3Dモデリング、動画編集、オーディオ編集、プログラミングなど、デジタルコンテンツ制作を中心に幅広い分野で活動。",
+        "映像・音響・ビジュアル表現からプログラミングによる技術的な実装まで、",
+        "ジャンルにとらわれず多角的なアプローチで制作に取り組む。さまざまな技術やツールを横断しながら、新しい表現や制作手法を探求している。",
+      ],
+      history: [
+        { date: "2025年4月",  text: "ロブロックスのフリードライブ鉄道ゲーム「三河鉄道｜Mikawa Railway」を制作。現在のコミュニティー人数は2万人超え。", game: "三河鉄道｜Mikawa Railway", gameUrl: "" },
+        { date: "2026年1月",  text: "ロブロックスの運行型鉄道ゲーム「新星地下鉄｜Sihnsei Railway」を制作。現在は休業中。", game: "新星地下鉄｜Sihnsei Railway", gameUrl: "" },
+        { date: "2026年5月",  text: "高クオリティ―な3Dモデリングの受付を開始した。" },
+        { date: "2026年11月", text: "河越電鉄｜Kawagoe Electric Railwayの開発チームに加わる。" },
+        { date: "2026年12月", text: "河越電鉄｜Kawagoe Electric Railwayのサイトデザインを考案、制作。" },
+      ],
+      account: "https://www.roblox.com/ja/users/11422211618/profile",
+      sites: {
+        x: "",
+        instagram: "",
+        youtube: "",
+        booth: "",
+        discord: "",
+      },
+       {
+      name: "Sigure_dao,
+      reading: "しぐれ",
+      group: "開発者",
+      role: "プログラマー",
+      image: "",
+      skills: "プログラミング",
+      bio: [
+        "どぱがきである",
+      ],
+      history: [
+        { date: "2026年11月", text: "河越電鉄｜Kawagoe Electric Railwayの開発チームに加わる。" },
+        { date: "2026年12月", text: "河越電鉄｜Kawagoe Electric Railwayのサイトデザインを考案、制作。" },
+      ],
+      account: "",
+      sites: {
+        x: "",
+        instagram: "",
+        youtube: "",
+        booth: "",
+        discord: "https://discord.com/users/1565492234999177367",
+      },
+    },
+    // ↓ クリエイターを追加するときはコピーして使う（先頭の // を消す）
+    // {
+    //   name: "名前",
+    //   reading: "よみがな",
+    //   group: "代表取締役",
+    //   role: "代表",
+    //   image: "images/creators/ファイル名.png",
+    //   skills: "得意なこと",
+    //   bio: ["紹介文"],
+    //   history: [ { date: "2025年1月", text: "活動内容" } ],
+    //   account: "",
+    //   sites: { x: "", instagram: "", youtube: "", booth: "", discord: "" },
+    // },
+  ],
+
+  // ---------- 路線図（ROUTE/PROGRESS の上の部分） ----------
+  // 駅をクリックすると、その駅の開発状況が下に出ます。
+  //   status が "完成" "終了" "停止中" のものは、自動で「過去の路線」に移ります（同じ路線図のまま残ります）。
+  //   stations : 駅を左から順に。percent は 0〜100。
+  //     status : 駅の下に出る小さなラベル（例 "完成" "開発中" "線路完了" "未着手"）。空 "" なら % を表示
+  //     text   : 駅をクリックしたときに出る説明（空ならまだ準備中と表示）
+  //   updates  : 更新履歴（新しいものを上に）
+  routes: [
+    {
+      title: "川越線（大宮〜川越 区間）",
+      note: "各駅をクリックすると、現在の開発ステータスを確認できます。",
+      badge: "完成後 α版として一般公開予定",
+      color: "#00964a",
+      status: "制作中",
+      date: "2026年11月16日〜",
+      stations: [
+        { name: "大宮",   en: "Omiya",        percent: 0, status: "未着手", text: "" },
+        { name: "日進",   en: "Nisshin",      percent: 0, status: "未着手", text: "" },
+        { name: "西大宮", en: "Nishi-Omiya",  percent: 0, status: "未着手", text: "" },
+        { name: "指扇",   en: "Sashiogi",     percent: 0, status: "未着手", text: "" },
+        { name: "南古谷", en: "Minami-Furuya", percent: 0, status: "未着手", text: "" },
+        { name: "川越",   en: "Kawagoe",      percent: 0, status: "未着手", text: "" },
+      ],
+      updates: [
+        { date: "2026年11月16日", text: "制作を開始" },
+      ],
+    },
+    {
+      title: "埼京線（大崎〜大宮 区間）",
+      note: "各駅をクリックすると、現在の開発ステータスを確認できます。",
+      badge: "川越線の完成後に作成開始",
+      color: "#00a37e",
+      status: "待機中",
+      date: "",
+      stations: [
+        { name: "大崎", en: "Osaki", percent: 0, status: "未着手", text: "" },
+        { name: "恵比寿", en: "Ebisu", percent: 0, status: "未着手", text: "" },
+        { name: "渋谷", en: "Shibuya", percent: 0, status: "未着手", text: "" },
+        { name: "新宿", en: "Shinjuku", percent: 0, status: "未着手", text: "" },
+        { name: "池袋", en: "Ikebukuro", percent: 0, status: "未着手", text: "" },
+        { name: "板橋", en: "Itabashi", percent: 0, status: "未着手", text: "" },
+        { name: "十条", en: "Jujo", percent: 0, status: "未着手", text: "" },
+        { name: "赤羽", en: "Akabane", percent: 0, status: "未着手", text: "" },
+        { name: "北赤羽", en: "Kita-Akabane", percent: 0, status: "未着手", text: "" },
+        { name: "浮間舟渡", en: "Ukima-Funado", percent: 0, status: "未着手", text: "" },
+        { name: "戸田公園", en: "Toda-koen", percent: 0, status: "未着手", text: "" },
+        { name: "戸田", en: "Toda", percent: 0, status: "未着手", text: "" },
+        { name: "北戸田", en: "Kita-Toda", percent: 0, status: "未着手", text: "" },
+        { name: "武蔵浦和", en: "Musashi-Urawa", percent: 0, status: "未着手", text: "" },
+        { name: "中浦和", en: "Naka-Urawa", percent: 0, status: "未着手", text: "" },
+        { name: "南与野", en: "Minami-Yono", percent: 0, status: "未着手", text: "" },
+        { name: "与野本町", en: "Yono-Honmachi", percent: 0, status: "未着手", text: "" },
+        { name: "北与野", en: "Kita-Yono", percent: 0, status: "未着手", text: "" },
+        { name: "大宮", en: "Omiya", percent: 0, status: "未着手", text: "" },
+      ],
+      updates: [],
+    },
+    {
+      title: "りんかい線（大崎〜新木場 区間）の再現",
+      note: "各駅をクリックすると、現在の開発ステータスを確認できます。",
+      badge: "埼京線の完成後に開発開始",
+      color: "#0b5fb0",
+      status: "待機中",
+      date: "",
+      stations: [
+        { name: "大崎", en: "Osaki", percent: 0, status: "未着手", text: "" },
+        { name: "大井町", en: "Oimachi", percent: 0, status: "未着手", text: "" },
+        { name: "品川シーサイド", en: "Shinagawa Seaside", percent: 0, status: "未着手", text: "" },
+        { name: "天王洲アイル", en: "Tennozu Isle", percent: 0, status: "未着手", text: "" },
+        { name: "東京テレポート", en: "Tokyo Teleport", percent: 0, status: "未着手", text: "" },
+        { name: "国際展示場", en: "Kokusai-tenjijo", percent: 0, status: "未着手", text: "" },
+        { name: "東雲", en: "Shinonome", percent: 0, status: "未着手", text: "" },
+        { name: "新木場", en: "Shin-Kiba", percent: 0, status: "未着手", text: "" },
+      ],
+      updates: [],
+    },
+    // ↓ 完成した路線を残す例（先頭の // を消す。status を "完成" にすると「過去の路線」に入ります）
+    // {
+    //   title: "○○線（△△〜□□ 区間）",
+    //   note: "",
+    //   badge: "2026年12月 完成",
+    //   color: "#0b3c78",
+    //   status: "完成",
+    //   date: "2026年12月 完成",
+    //   stations: [
+    //     { name: "△△", en: "Aaa", percent: 100, status: "完成", text: "説明" },
+    //     { name: "□□", en: "Bbb", percent: 100, status: "完成", text: "説明" },
+    //   ],
+    //   updates: [ { date: "2026年12月", text: "完成・公開" } ],
+    // },
+  ],
+};
