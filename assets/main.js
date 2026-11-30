@@ -128,7 +128,7 @@
       youtube: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6z"/></svg>',
       discord: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.9 19.9 0 0 0 6 3l1.3-2.1a13 13 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4a13 13 0 0 1-2 1l1.3 2.1a19.8 19.8 0 0 0 6-3c.5-5.2-.9-9.7-3.6-13.7zM8 15.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.5 8 10.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg>',
       booth: "",
-      account: "",
+      roblox: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 1 1 18.8 18.8 23 23 5.2zm8.5 14.6-5.3-1.3 1.3-5.3 5.3 1.3z"/></svg>',
     };
     const SITES = [["x", "X (Twitter)"], ["instagram", "Instagram"], ["youtube", "YouTube"], ["booth", "BOOTH"], ["discord", "Discord"]];
     const avatar = (c, cls) => {
@@ -194,7 +194,7 @@
         <div class="cd-bio md">${[].concat(c.bio || []).map((t) => md(t)).join("")}</div>
         ${(c.history || []).length ? `<hr><h3>〇主な活動履歴</h3>
           <dl class="cd-history">${c.history.map((h) => `<dt>${esc(h.date)}</dt><dd>：${histText(h)}</dd>`).join("")}</dl>` : ""}
-        ${acc ? `<a class="pill pill-account pill-wide" href="${esc(acc)}" target="_blank" rel="noopener">外部アカウントリンク</a>` : ""}
+        ${acc ? `<a class="pill pill-account pill-wide" href="${esc(acc)}" target="_blank" rel="noopener">${ICON.roblox}Robloxアカウントを見る</a>` : ""}
         ${sites.length ? `<hr><h3>〇活動サイト</h3>
           <div class="cd-sites">${sites.map((x) => `<a class="pill pill-${x.k}" href="${esc(x.u)}" target="_blank" rel="noopener">${ICON[x.k] || ""}${esc(x.label)}</a>`).join("")}</div>` : ""}
         <button class="cd-back" type="button">‹ 一覧にもどる</button>`;

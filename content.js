@@ -112,7 +112,7 @@ const SITE = {
   //   image   : images/creators/ に画像を入れてファイル名を書く（なければ "" → 頭文字を表示）
   //   history : 活動履歴。game に作品名を書くと、文中のその部分が緑色に（gameUrl を書くとリンクに）
   //   sites   : 活動サイトのURL。空 "" のものは表示されません
-  //   account : 「外部アカウントリンク」ボタンのURL（Robloxのプロフィールなど）。空なら非表示
+  //   account : 「Robloxアカウントを見る」ボタンのURL（Robloxのプロフィールページ）。空 "" なら非表示
   creators: [
     {
       name: "Reo._.da",

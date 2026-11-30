@@ -44,10 +44,14 @@ a.game:hover{text-decoration:underline}
 .pill-youtube{background:#e62117}
 .pill-booth{background:#fc4d50}
 .pill-discord{background:#5865f2}
-.cd-sites{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px 32px}
+.cd-sites{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,230px));justify-content:center;gap:16px 24px}
 .cd-back{display:block;margin:48px auto 0;background:none;border:1px solid #999;border-radius:999px;padding:8px 24px;font:inherit;cursor:pointer}
 .cd-back:hover{border-color:var(--green);color:var(--green)}
 @media (max-width:600px){
   .cd-history{grid-template-columns:1fr}
   .cd-history dt{text-align:left;font-weight:700}
 }
+
+/* Robloxアカウントボタン */
+.pill-account{background:#232527}
+.pill-wide{width:min(260px,100%)}
