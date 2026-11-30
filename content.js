@@ -108,7 +108,7 @@ const SITE = {
         booth: "",
         discord: "",
       },
-       {
+    {
       name: "Sigure_dao,
       reading: "しぐれ",
       group: "開発者",
