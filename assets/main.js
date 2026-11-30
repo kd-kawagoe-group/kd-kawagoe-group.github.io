@@ -5,6 +5,45 @@
   const TAGS = { "開発進捗": "dev", "車両": "car", "イベント": "event", "路線開発": "route", "Webサイト": "web" };
 
   const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "");
+  // ===== Discord 風の書き方（Markdown）=====
+  // 行ごと: "# 大見出し" "## 中見出し" "### 小見出し" "-# 小さい文字" "> 引用" "- リスト"
+  // 文中  : **太字** *斜体* __下線__ ~~取り消し線~~ `コード` ||ネタバレ|| [文字](リンク)
+  const mdInline = (e) => e   // e は esc 済みの文字
+    .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+    .replace(/\|\|(.+?)\|\|/g, '<span class="spoiler" tabindex="0">$1</span>')
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/__(.+?)__/g, "<u>$1</u>")
+    .replace(/~~(.+?)~~/g, "<s>$1</s>")
+    .replace(/(^|[^*])\*(?![\s*])(.+?)\*(?!\*)/g, "$1<em>$2</em>")
+    .replace(/(^|[^_\w])_(?![\s_])(.+?)_(?![\w_])/g, "$1<em>$2</em>")
+    .replace(/\[([^\]]+)\]\(([^)\s"<>]+)\)/g, (m, txt, url) =>
+      /^(https?:\/\/|[\w./-]+\.html(#[\w%.-]*)?$)/.test(url)
+        ? `<a class="inline-link" href="${url}"${/^https?:/.test(url) ? ' target="_blank" rel="noopener"' : ""}>${txt}</a>` : m);
+  const md = (t) => {
+    const out = []; let para = [], list = [], quote = [];
+    const flush = () => {
+      if (para.length) out.push(`<p>${para.join("<br>")}</p>`);
+      if (list.length) out.push(`<ul>${list.map((x) => `<li>${x}</li>`).join("")}</ul>`);
+      if (quote.length) out.push(`<blockquote>${quote.join("<br>")}</blockquote>`);
+      para = []; list = []; quote = [];
+    };
+    String(t ?? "").split(/\r?\n/).forEach((raw) => {
+      const line = raw.trim();   // content.js の中で字下げして書いても認識できるように
+      let m;
+      if (!line.trim()) return flush();
+      if ((m = line.match(/^(#{1,3})\s+(.*)$/))) { flush(); out.push(`<p class="md-h${m[1].length}">${mdInline(esc(m[2]))}</p>`); }
+      else if ((m = line.match(/^-#\s+(.*)$/))) { flush(); out.push(`<p class="md-small">${mdInline(esc(m[1]))}</p>`); }
+      else if ((m = line.match(/^>\s?(.*)$/))) { if (!quote.length) { const l = list, p = para; para = []; list = []; flush(); para = p; list = l; flush(); } quote.push(mdInline(esc(m[1]))); }
+      else if ((m = line.match(/^[-*]\s+(.*)$/))) { if (!list.length) { const q = quote; quote = []; flush(); quote = q; flush(); } list.push(mdInline(esc(m[1]))); }
+      else { if (quote.length || list.length) flush(); para.push(mdInline(esc(line))); }
+    });
+    flush();
+    return out.join("");
+  };
+  // 一覧の紹介文用：記号を取った文字だけ
+  const mdPlain = (t) => String(t ?? "").replace(/^(#{1,3}|-#|>|[-*])\s+/gm, "").replace(/(\*\*|__|~~|\|\||`)/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/\s*\n\s*/g, " ");
+  document.addEventListener("click", (e) => { const sp = e.target.closest && e.target.closest(".spoiler"); if (sp) sp.classList.toggle("revealed"); });
+
   // 映像: YouTube のURL → 埋め込み / mp4・webm → video タグ
   const mediaHtml = (url, title) => {
     const u = String(url || "").trim();
@@ -57,7 +96,7 @@
       <li class="news-card" data-tag="${esc(n.tag)}">
         <div class="news-meta"><time>${esc(n.date)}</time><span class="tag ${TAGS[n.tag] || "web"}">${esc(n.tag)}</span></div>
         <h3>${esc(n.title)}</h3>
-        <p>${esc(n.text)}</p>
+        <div class="md">${md(n.text)}</div>
       </li>`).join("") || "<li>お知らせはまだありません。</li>";
     if (limit && all.length > limit) {
       const more = document.getElementById("news-more");
@@ -99,13 +138,13 @@
         : `<div class="${cls} noimg">${initial}</div>`;
     };
     const histText = (h) => {
-      let t = esc(h.text);
+      let t = esc(h.text);   // 最後に mdInline をかける（下の return）
       if (h.game) {
         const g = esc(h.game), u = safeUrl(h.gameUrl);
         const rep = u ? `<a class="game" href="${esc(u)}" target="_blank" rel="noopener">${g}</a>` : `<span class="game">${g}</span>`;
         t = t.includes(g) ? t.split(g).join(rep) : t + " " + rep;
       }
-      return t;
+      return mdInline(t);
     };
 
     const tabs = document.getElementById("creator-tabs");
@@ -127,7 +166,7 @@
           <span class="cname-role">${esc(c.role || c.group || "")}</span>
           <span class="cname-name">${esc(c.name)}${c.reading ? `<small>（${esc(c.reading)}）</small>` : ""}</span>
           ${c.skills ? `<span class="cname-skills">${esc(c.skills)}</span>` : ""}
-          ${[].concat(c.bio || [])[0] ? `<span class="cname-bio">${esc([].concat(c.bio)[0])}</span>` : ""}
+          ${[].concat(c.bio || [])[0] ? `<span class="cname-bio">${esc(mdPlain([].concat(c.bio)[0]))}</span>` : ""}
           <span class="cname-go">詳しく見る ›</span>
         </span>
       </button>`).join("") || "<p>クリエイターはまだ登録されていません。</p>";
@@ -152,7 +191,7 @@
         ${avatar(c, "cd-avatar")}
         ${c.skills ? `<p class="cd-skills">${esc(c.skills)}</p>` : ""}
         <p class="cd-role">${esc(c.role || c.group || "")}</p>
-        <div class="cd-bio">${[].concat(c.bio || []).map((t) => `<p>${esc(t)}</p>`).join("")}</div>
+        <div class="cd-bio md">${[].concat(c.bio || []).map((t) => md(t)).join("")}</div>
         ${(c.history || []).length ? `<hr><h3>〇主な活動履歴</h3>
           <dl class="cd-history">${c.history.map((h) => `<dt>${esc(h.date)}</dt><dd>：${histText(h)}</dd>`).join("")}</dl>` : ""}
         ${acc ? `<a class="pill pill-account pill-wide" href="${esc(acc)}" target="_blank" rel="noopener">外部アカウントリンク</a>` : ""}
@@ -192,10 +231,10 @@
       const cur = Math.max(0, st.findIndex((x) => clampP(x.percent) < 100));
       const start = st.length && st.every((x) => clampP(x.percent) >= 100) ? st.length - 1 : cur;
       const ups = (r.updates || []).length
-        ? `<details class="updates"><summary>更新履歴を見る（${r.updates.length}）</summary><dl>${r.updates.map((u) => `<dt>${esc(u.date)}</dt><dd>${esc(u.text)}</dd>`).join("")}</dl></details>` : "";
+        ? `<details class="updates"><summary>更新履歴を見る（${r.updates.length}）</summary><dl>${r.updates.map((u) => `<dt>${esc(u.date)}</dt><dd>${mdInline(esc(u.text))}</dd>`).join("")}</dl></details>` : "";
       return `<article class="rmap${r._past ? " is-past" : ""}" style="--c:${pc(r.color)};--n:${Math.max(st.length, 1)};--fill:${avg}%" data-start="${start}">
         <header class="rmap-head">
-          <div><h3>${esc(r.title)}<span class="rmap-sub">路線図</span></h3>${r.note ? `<p>${esc(r.note)}</p>` : ""}</div>
+          <div><h3>${esc(r.title)}<span class="rmap-sub">路線図</span></h3>${r.note ? `<p>${mdInline(esc(r.note))}</p>` : ""}</div>
           <div class="rmap-tags">${r.badge ? `<span class="rmap-badge">${esc(r.badge)}</span>` : ""}${r.date ? `<time>${esc(r.date)}</time>` : ""}</div>
         </header>
         <div class="rmap-scroll"><div class="rmap-track" role="tablist" aria-label="${esc(r.title)} の駅">
@@ -227,7 +266,7 @@
           panel.className = `rmap-panel rst-${stClass(x.status, p)}`;
           panel.innerHTML = `<div class="rp-head"><h4>${esc(x.name)}駅${x.en ? ` <span>(${esc(x.en)} Station)</span>` : ""}</h4><span class="rp-pct">開発完了率 ${p}%</span></div>
             <div class="progress"><span style="width:${p}%"></span></div>
-            <p>${esc(x.text || "この駅の詳細は準備中です。")}</p>`;
+            <div class="md">${md(x.text || "この駅の詳細は準備中です。")}</div>`;
         };
         el.querySelectorAll(".rst").forEach((b) => b.addEventListener("click", () => show(+b.dataset.k)));
         show(+el.dataset.start);
@@ -244,10 +283,7 @@
   // ABOUT
   const ab = S.about;
   const lead = document.getElementById("about-lead");
-  // 文中の [表示する文字](リンク先) をリンクにする（リンク先は https:// か ○○.html のみ）
-  const linkify = (t) => esc(t).replace(/\[([^\]]+)\]\(([^)\s"<>]+)\)/g, (m, txt, url) =>
-    /^(https?:\/\/|[\w./-]+\.html(#[\w%.-]*)?$)/.test(url) ? `<a class="inline-link" href="${url}"${/^https?:/.test(url) ? ' target="_blank" rel="noopener"' : ""}>${txt}</a>` : m);
-  if (lead && ab) lead.innerHTML = (ab.lead || []).map((t) => `<p>${linkify(t)}</p>`).join("");
+  if (lead && ab) lead.innerHTML = (ab.lead || []).map((t) => md(t)).join("");
   const cards = document.getElementById("about-cards");
   if (cards && ab) {
     cards.innerHTML = (ab.cards || []).map((c) => `
@@ -256,10 +292,10 @@
         ${mediaHtml(c.video, c.title)}
         <div class="acard-body">
           <h3>${esc(c.title)}</h3>
-          ${c.text ? `<p>${esc(c.text)}</p>` : ""}
+          ${c.text ? `<div class="md">${md(c.text)}</div>` : ""}
           ${(c.items || []).length ? `<ul class="alist">${c.items.map((it) => `<li>
             <span class="alist-name">${esc(it.name)}</span>${it.status ? `<span class="astatus s-${it.status === "開発中" ? "dev" : it.status === "完成" ? "done" : "plan"}">${esc(it.status)}</span>` : ""}
-            ${it.note ? `<span class="alist-note">${esc(it.note)}</span>` : ""}</li>`).join("")}</ul>` : ""}
+            ${it.note ? `<span class="alist-note">${mdInline(esc(it.note))}</span>` : ""}</li>`).join("")}</ul>` : ""}
         </div>
       </article>`).join("");
   }

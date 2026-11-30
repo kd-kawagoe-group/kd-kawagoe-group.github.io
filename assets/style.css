@@ -51,7 +51,7 @@ main{display:block}
 .tag{font-size:10px;font-weight:700;color:#fff;padding:1px 7px;border-radius:2px}
 .tag.route{background:var(--tag-route)}.tag.event{background:var(--tag-event)}.tag.dev{background:var(--tag-dev)}.tag.car{background:var(--tag-car)}.tag.web{background:var(--tag-web)}
 .news-card h3{font-size:17px;font-weight:500;margin:8px 0}
-.news-card p{font-size:13px;font-weight:700;margin:0;color:#333}
+.news-card .md p:not([class]){font-size:14px;font-weight:400;margin:0 0 .6em;color:#333}
 .news-card[hidden]{display:none}
 
 /* profile */
@@ -188,3 +188,18 @@ main{display:block}
 .discord-big:hover{filter:brightness(1.1);transform:translateY(-1px)}
 #news{scroll-margin-top:70px}
 .prow-body{min-width:0}
+
+/* Discord 風の書き方（Markdown）で作られる文字 */
+.md p{margin:0 0 .6em}
+.md>:last-child{margin-bottom:0}
+.md .md-h1{font-size:1.9em;font-weight:800;line-height:1.3;margin:.5em 0 .3em;color:var(--text)}
+.md .md-h2{font-size:1.5em;font-weight:800;line-height:1.35;margin:.5em 0 .3em;color:var(--text)}
+.md .md-h3{font-size:1.2em;font-weight:800;line-height:1.4;margin:.5em 0 .3em;color:var(--text)}
+.md .md-small{font-size:.8em;color:var(--muted)}
+.md blockquote{margin:.4em 0 .6em;padding:.1em 0 .1em .9em;border-left:4px solid #b9c4be;color:#4a5750;text-align:left}
+.md ul{margin:.3em 0 .6em;padding-left:1.4em;text-align:left}
+.md code{background:#eef2f0;border-radius:4px;padding:.1em .4em;font-size:.9em}
+.md strong{font-weight:800}
+.spoiler{background:#2b2f33;color:transparent;border-radius:4px;cursor:pointer;padding:0 .25em;transition:background .15s}
+.spoiler:hover{background:#3a4046}
+.spoiler.revealed{background:#e8ecea;color:inherit}
