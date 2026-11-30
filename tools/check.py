@@ -26,6 +26,15 @@ required = [".rmap", ".rst", ".cname", ".cd-avatar", ".pill-x", ".creator-tabs",
             ".game-band", ".alist", ".discord-big", ".lightbox"]
 missing += [r for r in required if r not in css]
 
+# content.js の書き間違い（Node.js があれば）
+import shutil, subprocess
+if shutil.which("node"):
+    r = subprocess.run(["node", "--check", os.path.join(root, "content.js")], capture_output=True, text=True)
+    if r.returncode != 0:
+        print("NG: content.js に書き間違いがあります\n" + r.stderr.strip())
+        sys.exit(1)
+    print("OK: content.js の書き方は正しいです")
+
 if missing:
     print("NG: 次の部品の CSS が見つかりません ->", ", ".join(dict.fromkeys(missing)))
     sys.exit(1)
