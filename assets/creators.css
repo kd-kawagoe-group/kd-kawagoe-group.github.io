@@ -55,8 +55,9 @@ a.game:hover{text-decoration:underline}
 /* Robloxアカウントボタン */
 .pill-roblox{background:#232527}
 
-/* ピクセル風の文字（content.js で font: "pixel" を指定した人だけ）
-   フォント: DotGothic16 (SIL Open Font License 1.1) → assets/fonts/OFL.txt */
+/* ピクセル風の文字：名前の部分だけ（content.js で font: "pixel" を指定した人だけ）
+   フォント: Pixelify Sans（英字）と DotGothic16（日本語） … どちらも SIL Open Font License 1.1
+   ライセンス文は assets/fonts/ の OFL-*.txt */
+@font-face{font-family:"PixelifySans";src:url("fonts/PixelifySans.ttf") format("truetype");font-weight:400 700;font-display:swap}
 @font-face{font-family:"DotGothic16";src:url("fonts/DotGothic16-Regular.ttf") format("truetype");font-display:swap}
-.font-pixel,.font-pixel *{font-family:"DotGothic16","Hiragino Kaku Gothic ProN","Noto Sans JP",monospace !important;font-weight:400 !important;letter-spacing:.03em;-webkit-font-smoothing:none;font-smooth:never}
-.font-pixel .cname-name,.font-pixel .cd-name{font-weight:400 !important}
+.font-pixel .cname-name,.font-pixel .cname-name small,.font-pixel .cd-name{font-family:"PixelifySans","DotGothic16","Hiragino Kaku Gothic ProN","Noto Sans JP",monospace;font-weight:500;letter-spacing:.02em;-webkit-font-smoothing:none;font-smooth:never}
