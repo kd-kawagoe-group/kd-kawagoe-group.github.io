@@ -1,0 +1,19 @@
+name = "kd-tracker"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+# 記録を受け付けるサイト（カンマ区切り）
+[vars]
+ALLOWED_ORIGINS = "https://kd-kawagoe-group.github.io"
+
+# 毎日 3:00 (UTC) に 90 日より古い記録を削除
+[triggers]
+crons = ["0 3 * * *"]
+
+# `npx wrangler d1 create kd-tracker` の出力にある database_id を貼り付け
+[[d1_databases]]
+binding = "DB"
+database_name = "kd-tracker"
+database_id = "ここに database_id を貼る"
+
+# ADMIN_USER / ADMIN_PASSWORD はここに書かないこと（Secret で設定。README 参照）

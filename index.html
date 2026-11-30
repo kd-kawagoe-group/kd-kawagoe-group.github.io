@@ -2,11 +2,76 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>河越電鉄 | Kawagoe Electric Railway</title>
+  <meta name="description" content="Robloxの鉄道ゲーム「河越電鉄」の公式ポータルサイト。開発進捗・車両・イベント情報を発信しています。">
   <link rel="icon" type="image/png" href="favicon.png">
-  <title>KD- Site</title>
+  <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-  <h1>Hello World!</h1>
-  <p>GitHub Pagesで公開したページです。</p>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html">
+      <img class="logo" src="assets/logo.png" alt="">
+      <span class="brand-text">
+        <span class="brand-ja">河越電鉄 <img src="assets/roblox.png" alt="Roblox"></span>
+        <span class="brand-en">KAWAGOE ELECTRIC RAILWAY</span>
+      </span>
+    </a>
+    <button class="menu-btn" aria-label="メニュー" aria-expanded="false">☰</button>
+    <nav class="nav">
+      <a href="index.html" aria-current="page">HOME</a>
+      <a href="about.html">ABOUT</a>
+      <a href="creators.html">CREATORS</a>
+      <a href="route.html">ROUTE/PROGRESS</a>
+      <a href="contact.html">お問い合わせ</a>
+    </nav>
+  </div>
+</header>
+<div class="hero" role="img" aria-label="高架を走る電車"></div>
+<main>
+<section class="section">
+  <div class="section-head"><h2>NEWS<small>お知らせ・開発ログ</small></h2><div class="lead">Update information!</div><div></div></div>
+  <div class="narrow">
+    <div class="filters" role="group" aria-label="カテゴリで絞り込み">
+      <button data-filter="all" aria-pressed="true">すべて</button>
+      <button data-filter="dev" aria-pressed="false">開発進捗</button>
+      <button data-filter="car" aria-pressed="false">車両</button>
+      <button data-filter="event" aria-pressed="false">イベント</button>
+    </div>
+    <ul class="news-list">
+      <li class="news-card" data-cat="route">
+        <div class="news-meta"><time>4桁年. 月. 日</time><span class="tag route">路線開発</span></div>
+        <h3>題名をお書きください</h3>
+        <p>詳細をお書きください。</p>
+      </li>
+      <li class="news-card" data-cat="event">
+        <div class="news-meta"><time>4桁年. 月. 日</time><span class="tag event">イベント</span></div>
+        <h3>題名をお書きください</h3>
+        <p>詳細をお書きください。</p>
+      </li>
+      <li class="news-card" data-cat="dev">
+        <div class="news-meta"><time>4桁年. 月. 日</time><span class="tag dev">開発進捗</span></div>
+        <h3>題名をお書きください</h3>
+        <p>詳細をお書きください。</p>
+      </li>
+      <li class="news-card" data-cat="web">
+        <div class="news-meta"><time>2026. 8. 10</time><span class="tag web">Webサイト</span></div>
+        <h3>河越電鉄｜Kawagoe Electric Railway 公式Webサイト開設</h3>
+        <p>Robloxゲーム「河越電鉄」の情報を発信する公式ポータルサイトを開設しました。車両や路線の開発進捗状況、公式コミュニティへのご案内を掲載していきます。</p>
+      </li>
+    </ul>
+  </div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">河越電鉄<span>Kawagoe Electric Railway</span></div>
+    <p class="footer-note">当ファンプロジェクトはRoblox上の非公式鉄道ゲームです。実在の鉄道会社および関係各社とは一切関係ありません。</p>
+    <div class="footer-links"><a href="privacy.html">プライバシーポリシー</a></div>
+    <div class="copyright">© 2026 河越電鉄 (Kawagoe Electric Railway Project). Built for Roblox Railway Enthusiasts.</div>
+  </div>
+</footer>
+<script src="assets/main.js"></script>
 </body>
 </html>
