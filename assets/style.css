@@ -104,3 +104,27 @@ main{display:block}
 .site-footer .social a{padding:6px 12px;font-size:13px}
 .site-footer .social svg{width:16px;height:16px}
 .site-footer .social{margin-bottom:20px}
+
+/* creators list */
+#creators{display:grid;gap:48px;max-width:900px;margin:0 auto}
+#creators .profile + .profile{border-top:1px solid #ddd;padding-top:48px}
+img.avatar{object-fit:cover;border:2px solid #707070}
+
+/* progress cards */
+#progress{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+.pcard{border:1px solid #bbb;border-top:5px solid var(--c);border-radius:6px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.pcard-img{width:100%;aspect-ratio:16/9;object-fit:cover}
+.pcard-noimg{display:grid;place-items:center;color:#fff;font-weight:700;font-size:22px;letter-spacing:.1em;background:linear-gradient(135deg,var(--c),var(--navy))}
+.pcard-body{padding:16px 18px 20px;position:relative}
+.pcard-head{display:flex;align-items:center;gap:10px;padding-right:70px}
+.pcard-head h3{margin:0;font-size:18px}
+.status{font-size:11px;font-weight:700;color:var(--c);border:1px solid var(--c);border-radius:999px;padding:0 10px}
+.pcard-body > p{font-size:14px;margin:6px 0 12px;padding-right:70px}
+.ring{position:absolute;top:14px;right:16px;width:58px;height:58px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),#e3e3e3 0);display:grid;place-items:center}
+.ring::before{content:"";position:absolute;inset:6px;border-radius:50%;background:#fff}
+.ring span{position:relative;font-weight:700;font-size:15px}
+.ring small{font-size:10px}
+.bars{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.bar-label{display:flex;justify-content:space-between;font-size:12px;color:#444}
+.pcard .progress{margin-top:2px}
+.pcard .progress span{background:var(--c)}
