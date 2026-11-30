@@ -29,8 +29,8 @@ img{max-width:100%;display:block}
 .menu-btn{display:none;background:none;border:0;font-size:24px;cursor:pointer;padding:4px 8px}
 
 /* hero */
-.hero{height:clamp(220px,39vw,520px);background:url(hero.webp) center/cover no-repeat}
-.page-hero{height:clamp(140px,20vw,240px);background:url(hero.webp) center 55%/cover no-repeat}
+.hero{height:clamp(220px,39vw,520px);background:url(../images/hero.webp) center/cover no-repeat}
+.page-hero{height:clamp(140px,20vw,240px);background:url(../images/hero.webp) center 55%/cover no-repeat}
 
 /* sections */
 main{display:block}
