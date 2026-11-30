@@ -182,8 +182,8 @@
     // 詳細画面
     const open = (i, push) => {
       const c = people[i]; if (!c) return;
-      const sites = SITES.map(([k, label]) => ({ k, label, u: safeUrl((c.sites || {})[k]) })).filter((x) => x.u);
-      const acc = safeUrl(c.account);
+      const links = { ...(c.sites || {}), roblox: c.account };   // Roblox は account の欄から
+      const sites = [["roblox", "Roblox"], ...SITES].map(([k, label]) => ({ k, label, u: safeUrl(links[k]) })).filter((x) => x.u);
       tabs.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x.dataset.group === c.group));
       cr.hidden = true; detail.hidden = false;
       detail.innerHTML = `
@@ -194,8 +194,7 @@
         <div class="cd-bio md">${[].concat(c.bio || []).map((t) => md(t)).join("")}</div>
         ${(c.history || []).length ? `<hr><h3>〇主な活動履歴</h3>
           <dl class="cd-history">${c.history.map((h) => `<dt>${esc(h.date)}</dt><dd>：${histText(h)}</dd>`).join("")}</dl>` : ""}
-        ${acc ? `<a class="pill pill-account pill-wide" href="${esc(acc)}" target="_blank" rel="noopener">${ICON.roblox}Robloxアカウントを見る</a>` : ""}
-        ${sites.length ? `<hr><h3>〇活動サイト</h3>
+        ${sites.length ? `<hr><h3>〇アカウント・リンク</h3>
           <div class="cd-sites">${sites.map((x) => `<a class="pill pill-${x.k}" href="${esc(x.u)}" target="_blank" rel="noopener">${ICON[x.k] || ""}${esc(x.label)}</a>`).join("")}</div>` : ""}
         <button class="cd-back" type="button">‹ 一覧にもどる</button>`;
       detail.querySelector(".cd-back").addEventListener("click", () => showList("all"));

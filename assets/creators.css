@@ -53,5 +53,4 @@ a.game:hover{text-decoration:underline}
 }
 
 /* Robloxアカウントボタン */
-.pill-account{background:#232527}
-.pill-wide{width:min(260px,100%)}
+.pill-roblox{background:#232527}
