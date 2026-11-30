@@ -62,7 +62,7 @@
 #news .news-card{position:relative;border:0;border-radius:0;padding:4px 0 26px}
 #news .news-card::before{content:"";position:absolute;left:-22px;top:9px;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--green)}
 #news .news-card h3{margin:6px 0 4px;font-size:18px}
-#news .news-card p{font-weight:400;font-size:14px;color:#3d4a43}
+#news .news-card .md p:not([class]){color:#3d4a43}
 
 /* 駅が多い路線：横にスクロール */
 .rmap-scroll{overflow-x:auto;border-radius:14px;scrollbar-width:thin}
