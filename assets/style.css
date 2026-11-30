@@ -12,7 +12,11 @@ img{max-width:100%;display:block}
 /* header */
 .site-header{position:sticky;top:0;z-index:10;background:var(--bg-head);backdrop-filter:blur(8px);border-bottom:1px solid #d8dfea}
 .header-inner{display:flex;align-items:center;justify-content:space-between;max-width:1200px;margin:0 auto;padding:10px 24px;gap:16px}
-.brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+.brand{display:flex;align-items:center;gap:12px}
+.brand a{text-decoration:none}
+.brand-en{display:block}
+.brand-roblox{display:inline-flex;transition:transform .15s}
+.brand-roblox:hover{transform:scale(1.15)}
 .brand img.logo{width:26px;height:auto}
 .brand-text{line-height:1.25}
 .brand-ja{font-size:13px;display:flex;align-items:center;gap:4px}
@@ -98,4 +102,5 @@ main{display:block}
 .social .roblox{background:#232527}.social .youtube{background:#e62117}.social .discord{background:#5865f2}
 .social a:hover{opacity:.88}
 .site-footer .social a{padding:6px 12px;font-size:13px}
+.site-footer .social svg{width:16px;height:16px}
 .site-footer .social{margin-bottom:20px}
