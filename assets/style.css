@@ -92,3 +92,12 @@ main{display:block}
   .profile{grid-template-columns:1fr}
   .avatar{width:160px;margin:0 auto}
 }
+
+/* social links */
+.social{display:flex;gap:12px;flex-wrap:wrap}
+.social a{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:700;border-radius:6px;padding:10px 18px;color:#fff}
+.social svg{width:20px;height:20px;fill:currentColor}
+.social .roblox{background:#232527}.social .youtube{background:#e62117}.social .discord{background:#5865f2}
+.social a:hover{opacity:.88}
+.site-footer .social a{padding:6px 12px;font-size:13px}
+.site-footer .social{margin-bottom:20px}
