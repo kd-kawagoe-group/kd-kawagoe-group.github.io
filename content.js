@@ -1,4 +1,20 @@
 // =====================================================================
+//  🌐 日本語 / English の切り替え
+//
+//  ・見る人のブラウザの言語が日本語なら日本語、それ以外なら英語で自動表示されます。
+//    右上の「JA / EN」ボタンでも切り替えられます。
+//  ・英語の文章は、項目名のうしろに _en を付けた欄に書きます。
+//    例:  title: "題名",   title_en: "Title in English",
+//         text:  "本文",   text_en:  "Text in English",
+//         bio: ["紹介文"],  bio_en: ["Bio in English"],
+//  ・_en を書かなかったところは日本語のまま表示されます（空でもOK）。
+//  ・日付（2026年11月16日 など）は英語のとき自動で「Nov 16, 2026」の形になります。
+//  ・使える欄: news の title_en / text_en、about の lead_en / title_en / text_en / name_en / note_en、
+//    creators の name_en / role_en / skills_en / bio_en / history の text_en、
+//    routes の title_en / badge_en / note_en / 駅の name_en / text_en / updates の text_en
+// =====================================================================
+
+// =====================================================================
 //  ✏️ 文字の書き方テンプレート（Discord と同じ書き方が使えます）
 //
 //  お知らせ・紹介文・駅の説明など、文章を書く場所ならどこでも使えます。
@@ -64,13 +80,18 @@ const SITE = {
       "河越電鉄（KAWAGOE GROUP）は、Roblox上で遊べるフリードライブ鉄道ゲームです。運転士として電車を自由に運転し、架空の路線を巡ることができます。",
       "車両・駅・路線はすべてメンバーが一からモデリングしています。開発の様子は[こちら](route.html)からご覧いただけます。",
     ],
+    lead_en: [
+      "Kawagoe Electric Railway (KAWAGOE GROUP) is a free-drive railway game on Roblox. Drive trains freely as a driver and travel around fictional routes.",
+      "All vehicles, stations and routes are modeled from scratch by our members. You can follow development progress [here](route.html).",
+    ],
     cards: [
       {
         title: "フリードライブ",
+        title_en: "Free Drive",
         items: [
-          { name: "川越線", status: "開発中", note: "" },
-          { name: "埼京線", status: "予定", note: "川越線の開発後、作成開始" },
-          { name: "りんかい線の再現", status: "予定", note: "埼京線の完成後、開発開始" },
+          { name: "川越線", name_en: "Kawagoe Line", status: "開発中", note: "" },
+          { name: "埼京線", name_en: "Saikyo Line", status: "予定", note: "川越線の開発後、作成開始", note_en: "Production starts after the Kawagoe Line is developed" },
+          { name: "りんかい線の再現", name_en: "Rinkai Line (recreation)", status: "予定", note: "埼京線の完成後、開発開始", note_en: "Development starts after the Saikyo Line is completed" },
         ],
         image: "",
         video: "",
@@ -89,7 +110,9 @@ const SITE = {
       date: "2026. 11. 30",
       tag: "Webサイト",
       title: "河越電鉄｜Kawagoe Electric Railway 公式Webサイト開設",
+      title_en: "Kawagoe Electric Railway official website is now open",
       text: "Robloxゲーム「河越電鉄」の情報を発信する公式ポータルサイトを開設しました。車両や路線の開発進捗状況、公式コミュニティへのご案内を掲載していきます。",
+      text_en: "We have opened the official portal site for the Roblox game \"Kawagoe Electric Railway\". We will post development progress for vehicles and routes, plus information about our official community.",
     },
     // ↓ コピーして使ってください（先頭の // を消すと表示されます）
     // {
@@ -122,17 +145,22 @@ const SITE = {
       role: "モデラ―",
       image: "images/creators/reo.jpeg",
       skills: "モデラ―・オーディオ編集・プログラミング・動画編集",
+      skills_en: "Modeling, audio editing, programming, video editing",
+      bio_en: [
+        "Active in a wide range of fields centered on digital content creation, including video production, 3D modeling, video editing, audio editing and programming.",
+        "From video, sound and visual expression to technical implementation through programming, I take a multi-faceted approach to creating without being bound by genre. Working across technologies and tools, I keep exploring new forms of expression and production methods.",
+      ],
       bio: [
         "映像制作、3Dモデリング、動画編集、オーディオ編集、プログラミングなど、デジタルコンテンツ制作を中心に幅広い分野で活動。",
         "映像・音響・ビジュアル表現からプログラミングによる技術的な実装まで、",
         "ジャンルにとらわれず多角的なアプローチで制作に取り組む。さまざまな技術やツールを横断しながら、新しい表現や制作手法を探求している。",
       ],
       history: [
-        { date: "2025年4月",  text: "ロブロックスのフリードライブ鉄道ゲーム「三河鉄道｜Mikawa Railway」を制作。現在のコミュニティー人数は2万人超え。", game: "三河鉄道｜Mikawa Railway", gameUrl: "" },
-        { date: "2026年1月",  text: "ロブロックスの運行型鉄道ゲーム「新星地下鉄｜Sihnsei Railway」を制作。現在は休業中。", game: "新星地下鉄｜Sihnsei Railway", gameUrl: "" },
-        { date: "2026年5月",  text: "高クオリティ―な3Dモデリングの受付を開始した。" },
-        { date: "2026年11月", text: "河越電鉄｜Kawagoe Electric Railwayの開発チームに加わる。" },
-        { date: "2026年12月", text: "河越電鉄｜Kawagoe Electric Railwayのサイトデザインを考案、制作。" },
+        { date: "2025年4月",  text: "ロブロックスのフリードライブ鉄道ゲーム「三河鉄道｜Mikawa Railway」を制作。現在のコミュニティー人数は2万人超え。", game: "三河鉄道｜Mikawa Railway", gameUrl: "", text_en: "Created the Roblox free-drive railway game \"三河鉄道｜Mikawa Railway\". The community now has over 20,000 members." },
+        { date: "2026年1月",  text: "ロブロックスの運行型鉄道ゲーム「新星地下鉄｜Sihnsei Railway」を制作。現在は休業中。", game: "新星地下鉄｜Sihnsei Railway", gameUrl: "", text_en: "Created the Roblox operation-style railway game \"新星地下鉄｜Sihnsei Railway\". Currently on hiatus." },
+        { date: "2026年5月",  text: "高クオリティ―な3Dモデリングの受付を開始した。", text_en: "Started accepting commissions for high-quality 3D modeling." },
+        { date: "2026年11月", text: "河越電鉄｜Kawagoe Electric Railwayの開発チームに加わる。", text_en: "Joined the Kawagoe Electric Railway development team." },
+        { date: "2026年12月", text: "河越電鉄｜Kawagoe Electric Railwayのサイトデザインを考案、制作。", text_en: "Designed and built the Kawagoe Electric Railway website." },
       ],
       account: "",
       sites: {
@@ -154,8 +182,8 @@ const SITE = {
         "# どぱがきである",
       ],
       history: [
-        { date: "2026年11月", text: "河越電鉄｜Kawagoe Electric Railwayの開発チームに加わる。" },
-        { date: "2026年12月", text: "河越電鉄｜Kawagoe Electric Railwayのサイトデザインを考案、制作。" },
+        { date: "2026年11月", text: "河越電鉄｜Kawagoe Electric Railwayの開発チームに加わる。", text_en: "Joined the Kawagoe Electric Railway development team." },
+        { date: "2026年12月", text: "河越電鉄｜Kawagoe Electric Railwayのサイトデザインを考案、制作。", text_en: "Designed and built the Kawagoe Electric Railway website." },
       ],
       account: "https://www.roblox.com/ja/users/11422211618/profile",
       sites: {
@@ -240,8 +268,10 @@ const SITE = {
   routes: [
     {
       title: "河越線",
+      title_en: "Kawagoe Line",
       note: "各駅をクリックすると、現在の開発ステータスを確認できます。",
       badge: "完成後 α版として一般公開予定",
+      badge_en: "Public alpha release planned after completion",
       color: "#00964a",
       status: "制作中",
       date: "2026年11月16日〜",
@@ -254,13 +284,15 @@ const SITE = {
         { name: "河越",   en: "Kawagoe",      percent: 0, status: "未着手", text: "" },
       ],
       updates: [
-        { date: "2026年11月16日", text: "制作を開始" },
+        { date: "2026年11月16日", text: "制作を開始", text_en: "Production started" },
       ],
     },
     {
       title: "埼京線（大崎〜大宮 区間）仮",
+      title_en: "Saikyo Line (Osaki – Omiya) tentative",
       note: "各駅をクリックすると、現在の開発ステータスを確認できます。",
       badge: "川越線の完成後に作成開始",
+      badge_en: "Production starts after the Kawagoe Line is completed",
       color: "#00a37e",
       status: "待機中",
       date: "",
@@ -289,8 +321,10 @@ const SITE = {
     },
     {
       title: "りんかい線（大崎〜新木場 区間）仮",
+      title_en: "Rinkai Line (Osaki – Shin-Kiba) tentative",
       note: "各駅をクリックすると、現在の開発ステータスを確認できます。",
       badge: "埼京線の完成後に開発開始",
+      badge_en: "Development starts after the Saikyo Line is completed",
       color: "#0b5fb0",
       status: "待機中",
       date: "",
