@@ -38,12 +38,20 @@
     }));
   }
 
-  // CREATORS：タブ → 一覧 → クリックで詳細
+  // CREATORS：タブ + 名前の一覧 → 名前をクリックで詳細画面（デザイン CREATERS）
   const cr = document.getElementById("creators");
   if (cr) {
     const groups = S.groups || [];
     const people = S.creators || [];
-    const SITES = [["x", "X（Twitter）"], ["instagram", "Instagram"], ["youtube", "YouTube"], ["booth", "Booth"], ["discord", "Discord"]];
+    const ICON = {
+      x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>',
+      instagram: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.8.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 3.9 4 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zM12 0C8.7 0 8.3 0 7.1.1 2.7.3.3 2.7.1 7.1 0 8.3 0 8.7 0 12s0 3.7.1 4.9c.2 4.4 2.6 6.8 7 7C8.3 24 8.7 24 12 24s3.7 0 4.9-.1c4.4-.2 6.8-2.6 7-7 .1-1.2.1-1.6.1-4.9s0-3.7-.1-4.9c-.2-4.4-2.6-6.8-7-7C15.7 0 15.3 0 12 0zm0 5.8a6.2 6.2 0 100 12.4 6.2 6.2 0 000-12.4zM12 16a4 4 0 110-8 4 4 0 010 8zm6.4-11.8a1.4 1.4 0 100 2.9 1.4 1.4 0 000-2.9z"/></svg>',
+      youtube: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6z"/></svg>',
+      discord: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.9 19.9 0 0 0 6 3l1.3-2.1a13 13 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4a13 13 0 0 1-2 1l1.3 2.1a19.8 19.8 0 0 0 6-3c.5-5.2-.9-9.7-3.6-13.7zM8 15.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.5 8 10.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg>',
+      booth: "",
+      account: "",
+    };
+    const SITES = [["x", "X (Twitter)"], ["instagram", "Instagram"], ["youtube", "YouTube"], ["booth", "BOOTH"], ["discord", "Discord"]];
     const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "");
     const avatar = (c, cls) => {
       const initial = esc((c.name || "?").trim().charAt(0).toUpperCase());
@@ -62,6 +70,7 @@
     };
 
     const tabs = document.getElementById("creator-tabs");
+    const detail = document.getElementById("creator-detail");
     const used = groups.filter((g) => people.some((c) => c.group === g));
     const extra = [...new Set(people.map((c) => c.group).filter((g) => g && !groups.includes(g)))];
     const allGroups = [...used, ...extra];
@@ -71,25 +80,31 @@
     const rank = (g) => { const i = allGroups.indexOf(g); return i < 0 ? 999 : i; };
     const sorted = people.map((c, i) => ({ c, i })).sort((a, b) => rank(a.c.group) - rank(b.c.group) || a.i - b.i);
 
+    // 名前の一覧
     cr.innerHTML = sorted.map(({ c, i }) => `
-      <button class="ccard" data-group="${esc(c.group)}" data-i="${i}">
-        ${avatar(c, "ccard-avatar")}
-        <span class="ccard-name">${esc(c.name)}${c.reading ? `<small>（${esc(c.reading)}）</small>` : ""}</span>
-        <span class="ccard-role">${esc(c.group)}${c.role ? ` ・ ${esc(c.role)}` : ""}</span>
+      <button class="cname" data-group="${esc(c.group)}" data-i="${i}">
+        ${avatar(c, "cname-avatar")}
+        <span class="cname-text"><span class="cname-name">${esc(c.name)}${c.reading ? `<small>(${esc(c.reading)})</small>` : ""}</span>
+        <span class="cname-role">${esc(c.group)}${c.role ? ` ・ ${esc(c.role)}` : ""}</span></span>
+        <span class="cname-go" aria-hidden="true">›</span>
       </button>`).join("") || "<p>クリエイターはまだ登録されていません。</p>";
 
-    tabs.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
-      tabs.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
-      cr.querySelectorAll(".ccard").forEach((c) => { c.hidden = b.dataset.group !== "all" && c.dataset.group !== b.dataset.group; });
-    }));
+    const showList = (group) => {
+      detail.hidden = true; detail.innerHTML = ""; cr.hidden = false;
+      tabs.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x.dataset.group === group));
+      cr.querySelectorAll(".cname").forEach((c) => { c.hidden = group !== "all" && c.dataset.group !== group; });
+      if (location.hash) history.replaceState(null, "", location.pathname);
+    };
+    tabs.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => showList(b.dataset.group)));
 
-    const dlg = document.getElementById("creator-dialog");
-    const body = dlg.querySelector(".cd-body");
+    // 詳細画面
     const open = (i, push) => {
       const c = people[i]; if (!c) return;
-      const sites = SITES.map(([k, label]) => [safeUrl((c.sites || {})[k]), label]).filter(([u]) => u);
+      const sites = SITES.map(([k, label]) => ({ k, label, u: safeUrl((c.sites || {})[k]) })).filter((x) => x.u);
       const acc = safeUrl(c.account);
-      body.innerHTML = `
+      tabs.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x.dataset.group === c.group));
+      cr.hidden = true; detail.hidden = false;
+      detail.innerHTML = `
         <h2 class="cd-name">${esc(c.name)}${c.reading ? `(${esc(c.reading)})` : ""}</h2>
         ${avatar(c, "cd-avatar")}
         ${c.skills ? `<p class="cd-skills">${esc(c.skills)}</p>` : ""}
@@ -97,18 +112,15 @@
         <div class="cd-bio">${[].concat(c.bio || []).map((t) => `<p>${esc(t)}</p>`).join("")}</div>
         ${(c.history || []).length ? `<hr><h3>〇主な活動履歴</h3>
           <dl class="cd-history">${c.history.map((h) => `<dt>${esc(h.date)}</dt><dd>：${histText(h)}</dd>`).join("")}</dl>` : ""}
-        ${acc ? `<a class="pill pill-wide" href="${esc(acc)}" target="_blank" rel="noopener">外部アカウントリンク</a>` : ""}
+        ${acc ? `<a class="pill pill-account pill-wide" href="${esc(acc)}" target="_blank" rel="noopener">外部アカウントリンク</a>` : ""}
         ${sites.length ? `<hr><h3>〇活動サイト</h3>
-          <div class="cd-sites">${sites.map(([u, l]) => `<a class="pill" href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join("")}</div>` : ""}`;
-      if (!dlg.open) dlg.showModal();
-      dlg.scrollTop = 0;
+          <div class="cd-sites">${sites.map((x) => `<a class="pill pill-${x.k}" href="${esc(x.u)}" target="_blank" rel="noopener">${ICON[x.k] || ""}${esc(x.label)}</a>`).join("")}</div>` : ""}
+        <button class="cd-back" type="button">‹ 一覧にもどる</button>`;
+      detail.querySelector(".cd-back").addEventListener("click", () => showList("all"));
       if (push) history.replaceState(null, "", "#" + encodeURIComponent(c.name));
+      window.scrollTo({ top: document.querySelector(".section").offsetTop - 60, behavior: "smooth" });
     };
-    const close = () => { dlg.close(); };
-    dlg.addEventListener("close", () => { if (location.hash) history.replaceState(null, "", location.pathname); });
-    dlg.querySelector(".cd-close").addEventListener("click", close);
-    dlg.addEventListener("click", (e) => { if (e.target === dlg) close(); });
-    cr.querySelectorAll(".ccard").forEach((b) => b.addEventListener("click", () => open(+b.dataset.i, true)));
+    cr.querySelectorAll(".cname").forEach((b) => b.addEventListener("click", () => open(+b.dataset.i, true)));
 
     // URLの # で直接開ける（例: creators.html#Reo._.da）
     const h = decodeURIComponent(location.hash.slice(1));
