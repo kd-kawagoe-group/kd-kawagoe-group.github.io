@@ -49,7 +49,7 @@ const SITE = {
       name: "Reo._.da",
       reading: "れお",
       role: "モデラー",
-      image: "reo.jpeg",
+      image: "images/creators/reo.jpeg",
       skills: "モデラ―・オーディオ編集・プログラミング・動画編集",
       bio: [
         "映像制作、3Dモデリング、動画編集、オーディオ編集、プログラミングなど、デジタルコンテンツ制作を中心に幅広い分野で活動。",
