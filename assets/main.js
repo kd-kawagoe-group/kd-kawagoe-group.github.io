@@ -160,7 +160,7 @@
 
     // 名前の一覧（写真の横に名前と紹介。クリックで詳細）
     cr.innerHTML = sorted.map(({ c, i }) => `
-      <button class="cname" data-group="${esc(c.group)}" data-i="${i}">
+      <button class="cname${c.font === "pixel" ? " font-pixel" : ""}" data-group="${esc(c.group)}" data-i="${i}">
         ${avatar(c, "cname-avatar")}
         <span class="cname-text">
           <span class="cname-role">${esc(c.role || c.group || "")}</span>
@@ -186,6 +186,7 @@
       const sites = [["roblox", "Roblox"], ...SITES].map(([k, label]) => ({ k, label, u: safeUrl(links[k]) })).filter((x) => x.u);
       tabs.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x.dataset.group === c.group));
       cr.hidden = true; detail.hidden = false;
+      detail.className = c.font === "pixel" ? "font-pixel" : "";
       detail.innerHTML = `
         <h2 class="cd-name">${esc(c.name)}${c.reading ? `(${esc(c.reading)})` : ""}</h2>
         ${avatar(c, "cd-avatar")}
