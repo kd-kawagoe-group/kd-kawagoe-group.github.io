@@ -150,7 +150,7 @@ const SITE = {
       image: "images/creators/sigur.webp",
       skills: "プログラミング",
       bio: [
-        "どぱがきである",
+        "#どぱがきである",
       ],
       history: [
         { date: "2026年11月", text: "河越電鉄｜Kawagoe Electric Railwayの開発チームに加わる。" },
