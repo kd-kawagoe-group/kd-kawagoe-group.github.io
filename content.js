@@ -19,6 +19,38 @@ const SITE = {
     discord: "https://discord.gg/HXBqhCrZdJ",
   },
 
+  // ---------- ゲーム（人数表示） ----------
+  // Roblox のゲームページURL。プレイ中の人数・累計訪問数をサイトに表示します（取得できないときは表示しません）。
+  game: {
+    url: "https://www.roblox.com/ja/games/126746870840181/Kawagoe-Railway",
+    universeId: "10775676326",
+  },
+
+  // ---------- ABOUT ----------
+  // lead : 上の説明文（段落ごと）
+  // cards: 下のカード。items の status は "開発中" "予定" "完成" など自由。
+  //        image / video は任意（image は images/ に入れる。video は YouTube のURL か images/ の mp4）
+  about: {
+    lead: [
+      "河越電鉄（KAWAGOE GROUP）は、Roblox上で遊べるフリードライブ鉄道ゲームです。運転士として電車を自由に運転し、架空の路線を巡ることができます。",
+      "車両・駅・路線はすべてメンバーが一からモデリングしています。開発の様子は NEWS と ROUTE/PROGRESS で随時お知らせします。",
+    ],
+    cards: [
+      {
+        title: "フリードライブ",
+        items: [
+          { name: "川越線", status: "開発中", note: "" },
+          { name: "埼京線", status: "予定", note: "川越線の開発後、作成開始" },
+          { name: "りんかい線の再現", status: "予定", note: "埼京線の完成後、開発開始" },
+        ],
+        image: "",
+        video: "",
+      },
+      { title: "コミュニティ", text: "2万人を超えるコミュニティで、イベントも開催中。", image: "", video: "" },
+      { title: "オリジナル車両", text: "メンバーが制作したオリジナルの車両・駅を収録。", image: "", video: "" },
+    ],
+  },
+
   // ---------- お知らせ（NEWS） ----------
   // 上に書いたものほど上に表示されます。新しいお知らせは一番上に追加してください。
   // tag は次のどれか: "開発進捗" "車両" "イベント" "路線開発" "Webサイト"
@@ -93,6 +125,7 @@ const SITE = {
 
   // ---------- 路線・開発状況（ROUTE/PROGRESS） ----------
   // image  : images/progress/ に画像を入れてファイル名を書く（なければ ""）
+  // video  : 映像。YouTube のURL（https://youtu.be/…）か、images/progress/ に入れた mp4（なければ ""）
   // status : "完成" "制作中" "計画中" "停止中" など自由
   // color  : カードの色（例 "#00775a" 緑, "#0b3c78" 紺, "#e07a12" オレンジ, "#c0392b" 赤）
   // items  : 細かい進捗。label と percent(0〜100) をいくつでも
@@ -102,6 +135,7 @@ const SITE = {
       status: "制作中",
       color: "#00775a",
       image: "",
+      video: "",
       text: "路線名・区間をお書きください。",
       items: [
         { label: "線路", percent: 90 },
@@ -114,6 +148,7 @@ const SITE = {
       status: "計画中",
       color: "#0b3c78",
       image: "",
+      video: "",
       text: "路線名・区間をお書きください。",
       items: [
         { label: "線路", percent: 20 },
@@ -125,6 +160,7 @@ const SITE = {
       status: "制作中",
       color: "#e07a12",
       image: "",
+      video: "",
       text: "車両名をお書きください。",
       items: [
         { label: "外装", percent: 80 },

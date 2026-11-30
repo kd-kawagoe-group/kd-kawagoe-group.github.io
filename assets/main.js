@@ -4,6 +4,37 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const TAGS = { "開発進捗": "dev", "車両": "car", "イベント": "event", "路線開発": "route", "Webサイト": "web" };
 
+  const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "");
+  // 映像: YouTube のURL → 埋め込み / mp4・webm → video タグ
+  const mediaHtml = (url, title) => {
+    const u = String(url || "").trim();
+    if (!u) return "";
+    const yt = u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([\w-]{11})/);
+    if (yt) return `<div class="media"><iframe src="https://www.youtube-nocookie.com/embed/${yt[1]}" title="${esc(title)}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+    if (/\.(mp4|webm|mov)(\?|$)/i.test(u) && !/^[a-z]+:/i.test(u.replace(/^https?:/i, "")) ) return `<div class="media"><video src="${esc(u)}" controls preload="metadata" playsinline></video></div>`;
+    return "";
+  };
+  const zoomImg = (src, alt, cls) => `<img class="${cls} zoomable" src="${esc(src)}" alt="${esc(alt)}" loading="lazy" data-zoom="${esc(src)}" tabindex="0">`;
+
+  // 画像タップで拡大（ライトボックス）
+  const lb = document.createElement("dialog");
+  lb.className = "lightbox";
+  lb.innerHTML = '<button class="lb-close" aria-label="閉じる">×</button><img alt="">';
+  document.body.appendChild(lb);
+  const lbImg = lb.querySelector("img");
+  const closeLb = () => lb.close();
+  lb.addEventListener("click", closeLb);
+  document.addEventListener("click", (e) => {
+    const z = e.target.closest && e.target.closest("[data-zoom]");
+    if (!z) return;
+    e.preventDefault(); e.stopPropagation();
+    lbImg.src = z.dataset.zoom; lbImg.alt = z.alt || "";
+    lb.showModal();
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[data-zoom]")) { e.preventDefault(); e.target.click(); }
+  });
+
   // スマホ用メニュー
   const btn = document.querySelector(".menu-btn");
   const nav = document.querySelector(".nav");
@@ -52,11 +83,10 @@
       account: "",
     };
     const SITES = [["x", "X (Twitter)"], ["instagram", "Instagram"], ["youtube", "YouTube"], ["booth", "BOOTH"], ["discord", "Discord"]];
-    const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "");
     const avatar = (c, cls) => {
       const initial = esc((c.name || "?").trim().charAt(0).toUpperCase());
       return c.image
-        ? `<img class="${cls}" src="${esc(c.image)}" alt="" loading="lazy" data-fallback="${initial}">`
+        ? `<img class="${cls} zoomable" src="${esc(c.image)}" alt="${esc(c.name)}" loading="lazy" data-fallback="${initial}" data-zoom="${esc(c.image)}" tabindex="0">`
         : `<div class="${cls} noimg">${initial}</div>`;
     };
     const histText = (h) => {
@@ -141,7 +171,8 @@
       const total = Math.round(items.reduce((a, it) => a + pct(it.percent), 0) / items.length);
       const col = color(p.color);
       return `<article class="pcard" style="--c:${col}">
-        ${p.image ? `<img class="pcard-img" src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" data-remove="1">` : `<div class="pcard-img pcard-noimg">${esc(p.name)}</div>`}
+        ${p.image ? `<img class="pcard-img zoomable" src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" data-remove="1" data-zoom="${esc(p.image)}" tabindex="0">` : `<div class="pcard-img pcard-noimg">${esc(p.name)}</div>`}
+        ${mediaHtml(p.video, p.name)}
         <div class="pcard-body">
           <div class="pcard-head"><h3>${esc(p.name)}</h3>${p.status ? `<span class="status">${esc(p.status)}</span>` : ""}</div>
           ${p.text ? `<p>${esc(p.text)}</p>` : ""}
@@ -150,6 +181,52 @@
         </div>
       </article>`;
     }).join("");
+  }
+
+  // ABOUT
+  const ab = S.about;
+  const lead = document.getElementById("about-lead");
+  if (lead && ab) lead.innerHTML = (ab.lead || []).map((t) => `<p>${esc(t)}</p>`).join("");
+  const cards = document.getElementById("about-cards");
+  if (cards && ab) {
+    cards.innerHTML = (ab.cards || []).map((c) => `
+      <article class="acard">
+        ${c.image ? zoomImg(c.image, c.title, "acard-img") : ""}
+        ${mediaHtml(c.video, c.title)}
+        <div class="acard-body">
+          <h3>${esc(c.title)}</h3>
+          ${c.text ? `<p>${esc(c.text)}</p>` : ""}
+          ${(c.items || []).length ? `<ul class="alist">${c.items.map((it) => `<li>
+            <span class="alist-name">${esc(it.name)}</span>${it.status ? `<span class="astatus s-${it.status === "開発中" ? "dev" : it.status === "完成" ? "done" : "plan"}">${esc(it.status)}</span>` : ""}
+            ${it.note ? `<span class="alist-note">${esc(it.note)}</span>` : ""}</li>`).join("")}</ul>` : ""}
+        </div>
+      </article>`).join("");
+  }
+
+  // ゲームの人数表示（Roblox。ブラウザから直接は取れないため公開プロキシ経由。失敗時は人数を出さない）
+  const band = document.getElementById("game-band");
+  const G = S.game || {};
+  if (band && safeUrl(G.url)) {
+    const play = `<a class="game-play" href="${esc(G.url)}" target="_blank" rel="noopener">▶ Robloxでプレイ</a>`;
+    band.innerHTML = `<div class="game-inner"><span class="game-title">河越電鉄 | Kawagoe Railway</span><span class="game-stats"></span>${play}</div>`;
+    const stats = band.querySelector(".game-stats");
+    const fmt = (n) => Number(n).toLocaleString("ja-JP");
+    const render = (d) => { stats.innerHTML = `<span class="gs"><b class="live">●</b> プレイ中 <strong>${fmt(d.playing)}</strong>人</span><span class="gs">累計訪問 <strong>${fmt(d.visits)}</strong></span>`; };
+    const KEY = "kd-game-stats";
+    try {
+      const c = JSON.parse(sessionStorage.getItem(KEY) || "null");
+      if (c && Date.now() - c.t < 300000) render(c.d);
+      else if (/^\d+$/.test(G.universeId || "")) {
+        fetch(`https://games.roproxy.com/v1/games?universeIds=${G.universeId}`, { referrerPolicy: "no-referrer" })
+          .then((r) => r.json()).then((j) => {
+            const g = j && j.data && j.data[0];
+            if (!g || g.isContentRestricted || !g.name || g.name.includes("UNAVAILABLE")) return;
+            const d = { playing: g.playing | 0, visits: g.visits | 0 };
+            sessionStorage.setItem(KEY, JSON.stringify({ t: Date.now(), d }));
+            render(d);
+          }).catch(() => {});
+      }
+    } catch (e) {}
   }
 
   // 画像が読めないときの代替表示（インラインの onerror は CSP で禁止のため、ここで処理）

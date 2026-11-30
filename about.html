@@ -2,13 +2,13 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://games.roproxy.com; frame-src https://www.youtube-nocookie.com; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ABOUT | 河越電鉄</title>
   <meta name="description" content="Robloxの鉄道ゲーム「河越電鉄」の公式ポータルサイト。開発進捗・車両・イベント情報を発信しています。">
   <link rel="icon" type="image/png" href="favicon.png">
-  <link rel="stylesheet" href="assets/style.css?v=202612010318">
+  <link rel="stylesheet" href="assets/style.css?v=202612010332">
 </head>
 <body>
 <header class="site-header">
@@ -31,16 +31,12 @@
   </div>
 </header>
 <div class="page-hero" role="img" aria-label="高架を走る電車"></div>
+<div class="game-band" id="game-band"></div>
 <main>
 <section class="section narrow">
   <div class="section-head"><h2>ABOUT<small>河越電鉄について</small></h2><div class="lead"></div><div></div></div>
-  <p>河越電鉄（KAWAGOE GROUP）は、Roblox上で遊べるフリードライブ鉄道ゲームです。運転士として電車を自由に運転し、架空の路線を巡ることができます。</p>
-  <p>車両・駅・路線はすべてメンバーが一からモデリングしています。開発の様子は <a href="index.html">NEWS</a> と <a href="route.html">ROUTE/PROGRESS</a> で随時お知らせします。</p>
-  <div class="card-grid" style="margin-top:24px">
-    <div class="card"><h3>フリードライブ</h3><p>好きな車両を選んで、自由に運転できます。</p></div>
-    <div class="card"><h3>コミュニティ</h3><p>2万人を超えるコミュニティで、イベントも開催中。<a href="contact.html">参加する</a></p></div>
-    <div class="card"><h3>オリジナル車両</h3><p>メンバーが制作したオリジナルの車両・駅を収録。</p></div>
-  </div>
+  <div id="about-lead"></div>
+  <div class="acards" id="about-cards"></div>
 </section>
 </main>
 <footer class="site-footer">
@@ -55,6 +51,6 @@
     <div class="copyright">© 2026 河越電鉄 (Kawagoe Electric Railway Project). Built for Roblox Railway Enthusiasts.</div>
   </div>
 </footer>
-<script src="assets/boot.js?v=202612010318" data-v="202612010318"></script>
+<script src="assets/boot.js?v=202612010332" data-v="202612010332"></script>
 </body>
 </html>
