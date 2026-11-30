@@ -1,0 +1,27 @@
+# content.js（お知らせ・進捗など）が更新されたら Discord に通知する。
+# Webhook URL は GitHub の Secret「DISCORD_WEBHOOK_URL」に入れる（コードには書かない）。
+# Secret が未設定なら何もせず終了する。
+name: Notify Discord
+
+on:
+  push:
+    branches: [main]
+    paths: [content.js]
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send to Discord
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          MSG: ${{ github.event.head_commit.message }}
+          SITE: https://kd-kawagoe-group.github.io/
+        run: |
+          if [ -z "$WEBHOOK" ]; then echo "DISCORD_WEBHOOK_URL not set; skipping"; exit 0; fi
+          jq -n --arg msg "$MSG" --arg site "$SITE" \
+            '{content: ("📢 河越電鉄サイトが更新されました\n> " + ($msg | split("\n")[0]) + "\n" + $site), allowed_mentions: {parse: []}}' \
+          | curl -sS --fail -H 'Content-Type: application/json' -d @- "$WEBHOOK"

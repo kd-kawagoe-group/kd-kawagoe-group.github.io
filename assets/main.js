@@ -38,31 +38,81 @@
     }));
   }
 
-  // CREATORS（役職順）
+  // CREATORS：タブ → 一覧 → クリックで詳細
   const cr = document.getElementById("creators");
   if (cr) {
-    const order = S.roleOrder || [];
-    const rank = (r) => { const i = order.indexOf(r); return i < 0 ? order.length : i; };
-    const people = (S.creators || []).map((c, i) => ({ c, i }))
-      .sort((a, b) => rank(a.c.role) - rank(b.c.role) || a.i - b.i).map((x) => x.c);
-    cr.innerHTML = people.map((c) => {
+    const groups = S.groups || [];
+    const people = S.creators || [];
+    const SITES = [["x", "X（Twitter）"], ["instagram", "Instagram"], ["youtube", "YouTube"], ["booth", "Booth"], ["discord", "Discord"]];
+    const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "");
+    const avatar = (c, cls) => {
       const initial = esc((c.name || "?").trim().charAt(0).toUpperCase());
-      const avatar = c.image
-        ? `<img class="avatar" src="${esc(c.image)}" alt="${esc(c.name)}" loading="lazy" onerror="this.outerHTML='<div class=&quot;avatar&quot; aria-hidden=&quot;true&quot;>${initial}</div>'">`
-        : `<div class="avatar" aria-hidden="true">${initial}</div>`;
-      const bio = [].concat(c.bio || []).map((t) => `<p>${esc(t)}</p>`).join("");
-      const hist = (c.history || []).length
-        ? `<div class="history"><h4>〇主な活動履歴</h4>${c.history.map((h) => `<p><strong>${esc(h.date)}</strong>：${esc(h.text)}</p>`).join("")}</div>` : "";
-      return `<article class="profile">
-        ${avatar}
-        <div>
-          <p class="role">河越電鉄(KAWAGOE GROUP) ${esc(c.role)}</p>
-          <h3>${esc(c.name)}${c.reading ? `（${esc(c.reading)}）` : ""}</h3>
-          ${c.skills ? `<p class="skills">${esc(c.skills)}</p>` : ""}
-          ${bio}${hist}
-        </div>
-      </article>`;
-    }).join("");
+      return c.image
+        ? `<img class="${cls}" src="${esc(c.image)}" alt="" loading="lazy" data-fallback="${initial}">`
+        : `<div class="${cls} noimg">${initial}</div>`;
+    };
+    const histText = (h) => {
+      let t = esc(h.text);
+      if (h.game) {
+        const g = esc(h.game), u = safeUrl(h.gameUrl);
+        const rep = u ? `<a class="game" href="${esc(u)}" target="_blank" rel="noopener">${g}</a>` : `<span class="game">${g}</span>`;
+        t = t.includes(g) ? t.split(g).join(rep) : t + " " + rep;
+      }
+      return t;
+    };
+
+    const tabs = document.getElementById("creator-tabs");
+    const used = groups.filter((g) => people.some((c) => c.group === g));
+    const extra = [...new Set(people.map((c) => c.group).filter((g) => g && !groups.includes(g)))];
+    const allGroups = [...used, ...extra];
+    tabs.innerHTML = ["すべて", ...allGroups].map((g, i) =>
+      `<button data-group="${i ? esc(g) : "all"}" aria-pressed="${i === 0}">${esc(g)}</button>`).join("");
+
+    const rank = (g) => { const i = allGroups.indexOf(g); return i < 0 ? 999 : i; };
+    const sorted = people.map((c, i) => ({ c, i })).sort((a, b) => rank(a.c.group) - rank(b.c.group) || a.i - b.i);
+
+    cr.innerHTML = sorted.map(({ c, i }) => `
+      <button class="ccard" data-group="${esc(c.group)}" data-i="${i}">
+        ${avatar(c, "ccard-avatar")}
+        <span class="ccard-name">${esc(c.name)}${c.reading ? `<small>（${esc(c.reading)}）</small>` : ""}</span>
+        <span class="ccard-role">${esc(c.group)}${c.role ? ` ・ ${esc(c.role)}` : ""}</span>
+      </button>`).join("") || "<p>クリエイターはまだ登録されていません。</p>";
+
+    tabs.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+      tabs.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      cr.querySelectorAll(".ccard").forEach((c) => { c.hidden = b.dataset.group !== "all" && c.dataset.group !== b.dataset.group; });
+    }));
+
+    const dlg = document.getElementById("creator-dialog");
+    const body = dlg.querySelector(".cd-body");
+    const open = (i, push) => {
+      const c = people[i]; if (!c) return;
+      const sites = SITES.map(([k, label]) => [safeUrl((c.sites || {})[k]), label]).filter(([u]) => u);
+      const acc = safeUrl(c.account);
+      body.innerHTML = `
+        <h2 class="cd-name">${esc(c.name)}${c.reading ? `(${esc(c.reading)})` : ""}</h2>
+        ${avatar(c, "cd-avatar")}
+        ${c.skills ? `<p class="cd-skills">${esc(c.skills)}</p>` : ""}
+        <p class="cd-role">河越電鉄(KAWAGOE GROUP)${esc(c.role || c.group || "")}</p>
+        <div class="cd-bio">${[].concat(c.bio || []).map((t) => `<p>${esc(t)}</p>`).join("")}</div>
+        ${(c.history || []).length ? `<hr><h3>〇主な活動履歴</h3>
+          <dl class="cd-history">${c.history.map((h) => `<dt>${esc(h.date)}</dt><dd>：${histText(h)}</dd>`).join("")}</dl>` : ""}
+        ${acc ? `<a class="pill pill-wide" href="${esc(acc)}" target="_blank" rel="noopener">外部アカウントリンク</a>` : ""}
+        ${sites.length ? `<hr><h3>〇活動サイト</h3>
+          <div class="cd-sites">${sites.map(([u, l]) => `<a class="pill" href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join("")}</div>` : ""}`;
+      if (!dlg.open) dlg.showModal();
+      dlg.scrollTop = 0;
+      if (push) history.replaceState(null, "", "#" + encodeURIComponent(c.name));
+    };
+    const close = () => { dlg.close(); };
+    dlg.addEventListener("close", () => { if (location.hash) history.replaceState(null, "", location.pathname); });
+    dlg.querySelector(".cd-close").addEventListener("click", close);
+    dlg.addEventListener("click", (e) => { if (e.target === dlg) close(); });
+    cr.querySelectorAll(".ccard").forEach((b) => b.addEventListener("click", () => open(+b.dataset.i, true)));
+
+    // URLの # で直接開ける（例: creators.html#Reo._.da）
+    const h = decodeURIComponent(location.hash.slice(1));
+    if (h) { const i = people.findIndex((c) => c.name === h); if (i >= 0) open(i, false); }
   }
 
   // ROUTE / PROGRESS
@@ -75,7 +125,7 @@
       const total = Math.round(items.reduce((a, it) => a + pct(it.percent), 0) / items.length);
       const col = color(p.color);
       return `<article class="pcard" style="--c:${col}">
-        ${p.image ? `<img class="pcard-img" src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" onerror="this.remove()">` : `<div class="pcard-img pcard-noimg">${esc(p.name)}</div>`}
+        ${p.image ? `<img class="pcard-img" src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" data-remove="1">` : `<div class="pcard-img pcard-noimg">${esc(p.name)}</div>`}
         <div class="pcard-body">
           <div class="pcard-head"><h3>${esc(p.name)}</h3>${p.status ? `<span class="status">${esc(p.status)}</span>` : ""}</div>
           ${p.text ? `<p>${esc(p.text)}</p>` : ""}
@@ -85,4 +135,16 @@
       </article>`;
     }).join("");
   }
+
+  // 画像が読めないときの代替表示（インラインの onerror は CSP で禁止のため、ここで処理）
+  document.addEventListener("error", (e) => {
+    const el = e.target;
+    if (!(el instanceof HTMLImageElement)) return;
+    if (el.dataset.fallback) {
+      const d = document.createElement("div");
+      d.className = el.className + " noimg";
+      d.textContent = el.dataset.fallback;
+      el.replaceWith(d);
+    } else if (el.dataset.remove) el.remove();
+  }, true);
 })();
