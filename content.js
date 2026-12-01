@@ -164,11 +164,11 @@ const SITE = {
       ],
       account: "",
       sites: {
-        x: "",
-        instagram: "",
+        x: "https://x.com/PR_purinkun",
+        instagram: "https://www.instagram.com/reo._.da7/?hl=ja",
         youtube: "",
-        booth: "",
-        discord: "",
+        booth: "https://reotetsu.booth.pm/",
+        discord: "https://discord.com/users/1349649971854577674",
       },
     },
     {
