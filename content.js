@@ -165,7 +165,7 @@ const SITE = {
       ],
       account: "https://guns.lol/reo._.da",
       sites: {
-        roblox: "",
+        roblox: "https://www.roblox.com/ja/users/4019821297/profile",
         x: "https://x.com/PR_purinkun",
         instagram: "https://www.instagram.com/reo._.da7/?hl=ja",
         youtube: "",
