@@ -72,7 +72,11 @@
       localStorage.setItem(CACHE_KEY, t);
     } catch (e) {}
   };
-  let browserT = null, quotaOut = false;
+  const QUOTA_KEY = "kd-tr-quota";
+  let browserT = null;
+  let quotaOut = false;
+  try { quotaOut = Date.now() - (+localStorage.getItem(QUOTA_KEY) || 0) < 3600000; } catch (e) {}   // 枠が尽きた直後は1時間通信しない
+  const markQuotaOut = () => { quotaOut = true; try { localStorage.setItem(QUOTA_KEY, String(Date.now())); } catch (e) {} };
   const getBrowserT = async () => {
     if (browserT !== null) return browserT;
     browserT = false;
@@ -85,19 +89,22 @@
     return browserT;
   };
   const decodeHtml = (t) => new DOMParser().parseFromString(t, "text/html").documentElement.textContent;
-  const mtChunk = async (chunk) => {
+  const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
+  const mtChunk = async (chunk, onlyCache) => {
     if (cache[chunk]) return cache[chunk];
+    if (onlyCache) return "";            // 保存済みの翻訳だけを使うモード（通信しない）
     let out = "";
-    const bt = await getBrowserT();
-    if (bt) { try { out = await bt.translate(chunk); } catch (e) { out = ""; } }
+    let bt = false;
+    try { bt = await withTimeout(getBrowserT(), 4000); } catch (e) {}
+    if (bt) { try { out = await withTimeout(bt.translate(chunk), 8000); } catch (e) { out = ""; browserT = false; } }   // 返事がなければ以後は使わない
     if (!out && !quotaOut) {
       try {
-        const r = await fetch("https://api.mymemory.translated.net/get?langpair=ja%7Cen&q=" + encodeURIComponent(chunk), { referrerPolicy: "no-referrer" });
+        const r = await withTimeout(fetch("https://api.mymemory.translated.net/get?langpair=ja%7Cen&q=" + encodeURIComponent(chunk), { referrerPolicy: "no-referrer" }), 10000);
         const j = await r.json();
         const t = j && j.responseData && j.responseData.translatedText;
-        if (j.quotaFinished || !t || /MYMEMORY WARNING|INVALID/i.test(t)) quotaOut = true;
+        if (j.quotaFinished || !t || /MYMEMORY WARNING|INVALID/i.test(t)) markQuotaOut();
         else out = decodeHtml(t);
-      } catch (e) {}
+      } catch (e) { quotaOut = true; }   // 通信できない・返事がないときは、以後あきらめる
     }
     if (out) { cache[chunk] = out; }
     return out;
@@ -116,7 +123,7 @@
   // 路線図の駅名は、駅に書いたローマ字（en）を自動で固有名詞として使う（例: 指扇 → Sashiogi）
   (S.routes || []).forEach((r) => (r.stations || []).forEach((x) => { if (x.name && x.en && !GLOSSARY[x.name]) GLOSSARY[x.name] = x.en; }));
   const GAMES = [...new Set((S.creators || []).flatMap((c) => (c.history || []).map((h) => h.game).filter(Boolean)))];
-  const mtText = async (src) => {
+  const mtText = async (src, onlyCache) => {
     // 固有名詞は翻訳前に英語へ置き換え、ゲーム名は翻訳されないよう目印にしておく
     const keep = [];
     let text = src;
@@ -133,7 +140,8 @@
       const safe = body.replace(/\]\(([^)\s]+)\)/g, (mm, u) => { urls.push(u); return `]ZU${urls.length - 1}X`; });
       let tr1 = "";
       for (const ch of splitChunks(safe)) {
-        const t = JA_RE.test(ch) ? await mtChunk(ch) : ch;
+        const t = JA_RE.test(ch) ? await mtChunk(ch, onlyCache) : ch;
+        if (onlyCache && JA_RE.test(ch) && !t) return null;   // 保存されていない → まだ翻訳できていない
         tr1 += (tr1 && t ? " " : "") + (t || ch);
       }
       tr1 = tr1.replace(/\]\s*ZU(\d+)X/g, (mm, i) => `](${urls[+i]})`).replace(/ZU(\d+)X/g, (mm, i) => `(${urls[+i]})`);
@@ -154,23 +162,35 @@
       } else if (v && typeof v === "object" && k !== "sites" && k !== "links") collect(v, set);
     }
   };
-  const autoTranslate = async () => {
-    const todo = new Set();
-    collect(S, todo);
+  // ① 保存済みの翻訳を、すぐ反映する（通信しないので一瞬で終わる）
+  const primeFromCache = async () => {
+    // あらかじめ用意した英訳（translations.json）。通信の枠を使わず、すぐ表示できる
+    try {
+      const v = (document.querySelector("script[data-v]") || {}).dataset?.v || Date.now();
+      const r = await withTimeout(fetch("translations.json?v=" + v), 3000);
+      if (r.ok) { const seed = await r.json(); Object.keys(seed).forEach((k) => { if (seed[k]) AUTO[k] = seed[k]; }); }
+    } catch (e) {}
+    const todo = new Set(); collect(S, todo);
+    for (const src of todo) {
+      try { const out = await mtText(src, true); if (out && out !== src) AUTO[src] = out; } catch (e) {}
+    }
+  };
+  // ② まだ翻訳していない文章を、裏で翻訳する。1つでも増えたら true
+  const translateMissing = async () => {
+    const todo = new Set(); collect(S, todo);
     const list = [...todo];
-    let i = 0;
+    let i = 0, changed = false;
     const worker = async () => {
       while (i < list.length) {
         const src = list[i++];
-        try { const out = await mtText(src); if (out && out !== src) AUTO[src] = out; } catch (e) {}
+        try { const out = await mtText(src, false); if (out && out !== src) { AUTO[src] = out; changed = true; } } catch (e) {}
       }
     };
-    const run = Promise.all([worker(), worker(), worker()]).then(saveCache);
-    // 遅いときは待たずに表示（結果は保存され、次回から使われます）
-    await Promise.race([run, new Promise((r) => setTimeout(r, 7000))]);
+    await Promise.all([worker(), worker(), worker()]);
     saveCache();
+    return changed;
   };
-  if (EN) await autoTranslate();
+  if (EN) await primeFromCache();   // 通信はしない。表示を待たせない
 
   // 画面の固定の文言（HTML の data-en / data-en-html）を英語にする
   if (EN) {
@@ -276,6 +296,8 @@
     if (url) a.href = url; else a.remove();
   });
 
+  // ここから下は、ページの中身を作る処理。翻訳が終わったときにもう一度実行して、英語に差し替えます。
+  const renderAll = () => {
   // NEWS：ホームは最新の数件だけ、ROUTE/PROGRESS ページは過去ぶんも全部
   const renderNews = (listId, filtersId, limit) => {
     const list = document.getElementById(listId);
@@ -548,6 +570,22 @@
           }).catch(() => {});
       }
     } catch (e) {}
+  }
+
+  };   // ← renderAll の終わり
+
+  renderAll();   // まず今ある内容ですぐ表示する（翻訳を待たない）
+  if (EN) {
+    // 足りない翻訳は裏で行い、終わったら英語に差し替える
+    const note = document.createElement("div");
+    note.className = "tr-note"; note.textContent = "🌐 Translating…";
+    document.body.appendChild(note);
+    const left = () => { const t = new Set(); collect(S, t); return t.size; };
+    if (!left()) note.remove();   // 全部そろっていれば何も出さない
+    else translateMissing().then((changed) => { if (changed) renderAll(); }).catch(() => {}).finally(() => {
+      if (left()) { note.textContent = "🌐 Some text could not be translated right now"; note.style.animation = "none"; setTimeout(() => note.remove(), 6000); }
+      else note.remove();
+    });
   }
 
   // 画像が読めないときの代替表示（インラインの onerror は CSP で禁止のため、ここで処理）
