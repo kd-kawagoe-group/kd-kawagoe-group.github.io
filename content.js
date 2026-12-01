@@ -165,6 +165,7 @@ const SITE = {
       ],
       account: "https://guns.lol/reo._.da",
       sites: {
+        roblox: "",
         x: "https://x.com/PR_purinkun",
         instagram: "https://www.instagram.com/reo._.da7/?hl=ja",
         youtube: "",
@@ -243,7 +244,7 @@ const SITE = {
        bio: ["紹介文"],
        history: [ { date: "2025年1月", text: "活動内容" } ],
        account: "",
-       sites: { x: "", instagram: "", youtube: "", booth: "", discord: "https://discord.com/users/1446115056377921621" },
+       sites: { roblox: "", x: "", instagram: "", youtube: "", booth: "", discord: "https://discord.com/users/1446115056377921621" },
     },
     // ↓ クリエイターを追加するときはコピーして使う（先頭の // を消す）
     // {
