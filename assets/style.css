@@ -212,3 +212,7 @@ main{display:block}
 .rst-en:empty{display:none}
 @media (max-width:800px){.brand{order:1}.lang-btn{order:2;margin-left:auto}.menu-btn{order:3}}
 @media (min-width:801px){.lang-btn{margin-left:16px}}
+
+/* 英語の自動翻訳中の小さな表示 */
+.tr-note{position:fixed;right:14px;bottom:14px;z-index:50;background:rgba(26,37,64,.92);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:7px 14px;box-shadow:0 4px 14px rgba(0,0,0,.2);animation:trPulse 1.4s ease-in-out infinite}
+@keyframes trPulse{50%{opacity:.6}}
