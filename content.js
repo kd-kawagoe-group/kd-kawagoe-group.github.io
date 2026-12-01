@@ -245,73 +245,78 @@ const SITE = {
   group: "開発者",
   role: "開発者",
   image: "images/creators/studiowiki.png",
-  skills: "Programming, 3D Modeling, Animation, Environment Art, CAD & Simulation, Linux & Server Administration, UI & Graphic Design, Project & Community Management",
+
+  skills: "プログラミング、3Dモデリング、アニメーション制作、背景・環境デザイン、CAD・物理シミュレーション、Linux・サーバー管理、UI・グラフィックデザイン、プロジェクト・コミュニティ運営",
+
   bio: [
-    "Self-taught developer and 3D artist specializing in physics-based sandbox games and technical simulations. Experienced in gameplay programming, backend server infrastructure, community management, and engineering."
+    "独学でプログラミングと3D制作を学んだ開発者・3Dアーティスト。物理演算を活用したサンドボックスゲームや技術シミュレーションを得意とし、ゲームシステムの開発、サーバーインフラの構築、コミュニティ運営、工学分野に関連する開発など、幅広い活動を行っている。"
   ],
+
   history: [
     {
       date: "2025年11月～現在",
-      text: "Mikawa Railway - Developer。Robloxの物理演算やエンジンの制約に関する研究開発、および基本的な鉄道システムの開発。"
+      text: "Mikawa Railway - 開発者。Robloxの物理演算やゲームエンジンの技術的制約に関する研究開発、および鉄道システムの基盤開発を担当。"
     },
     {
       date: "2025年4月～現在",
-      text: "TH Kingdom of Thailand Roleplay - Investigator of Internal Security Operations。3Dモデルやアセットの盗用調査、リーク・Exploit・不正利用者への対応。"
+      text: "TH Kingdom of Thailand Roleplay - 内部保安調査担当。3Dモデルやデジタルアセットの盗用調査、情報漏洩、不正プログラム利用者、不正アクセスなどへの対応を担当。"
     },
     {
       date: "2025年2月～現在",
-      text: "JP Studio - Full Stack Programmer。プレイヤーデータベース、鉄道システム、ゲーム管理ツールなどのバックエンドインフラを担当。"
+      text: "JP Studio - フルスタックプログラマー。プレイヤーデータベース、鉄道関連プログラム、ゲーム管理ツールなど、バックエンドシステムの主要な開発を担当。"
     },
     {
       date: "2024年4月～現在",
-      text: "THAISCALE Railway Company - Contributor。Ro-Scale鉄道システム向けのゲームアセットやスクリプト、コミュニティイベントに貢献。"
+      text: "THAISCALE Railway Company - 開発協力者。Ro-Scale鉄道システム向けのゲームアセットやスクリプトの制作、コミュニティイベントに協力。"
     },
     {
       date: "2020年9月～現在",
-      text: "Thai Rail Community Game Advisory - Lead Developer & Head of Management。タイ最古のRoblox鉄道ファンコミュニティを運営。プログラミング、Webサービス、環境デザイン、UI・グラフィックデザイン、広報を統括。"
+      text: "Thai Rail Community Game Advisory - 主任開発者・運営責任者。Roblox上で最も歴史のあるタイの鉄道ファンコミュニティの運営を担当。プログラミング、Webサービス開発、背景制作、UI・グラフィックデザイン、広報など幅広い分野を統括。"
     },
     {
       date: "2022年11月～2026年10月",
-      text: "Hakura Railway - Contributor & Systems Administrator。Discord BotやHakura PA Music Bot、Hakura NotifyなどのWebサービス・バックエンド管理、およびHakura Atomic Research Laboratoryの開発に参加。"
+      text: "Hakura Railway - 開発協力者・システム管理者。Discordサーバーの管理やBot、Hakura PA Music Bot、Hakura Notifyなどのバックエンド・Webサービスの開発および管理を担当。Hakura Atomic Research Laboratoryのゲーム開発にも参加。"
     },
     {
       date: "2025年9月～2026年4月",
-      text: "Kernix Studios - Short-Term Game Developer。Fading HeightsやCountryBall Landなどのインディーゲーム開発に参加し、ゲームプレイシステムを開発。"
+      text: "Kernix Studios - 短期ゲーム開発者。Fading HeightsやCountryBall Landなどのインディーゲームプロジェクトに参加し、ゲームプレイシステムの開発を担当。"
     },
     {
       date: "2023年1月～2026年3月",
-      text: "Thailand's Creative & Virtual Agency (Meta) - Instructor。小学生・中学生15名を対象に、コンピューター、プログラミング、3Dデザイン、デジタル起業について週末に指導。"
+      text: "Thailand's Creative & Virtual Agency (Meta) - 講師。専門技術を指導できる人材の不足に対応するため招かれ、小学生・中学生15名を対象に、コンピューター、プログラミング、3Dデザイン、デジタル起業について週末に実践的な指導を実施。"
     },
     {
       date: "2025年9月",
-      text: "Infinite Villager Structures - Creator。Minecraftのオーバーワールドを無限に広がる高密度な村構造に変換するワールド生成データパックを制作。"
+      text: "Infinite Villager Structures - 制作者。Minecraftのオーバーワールドを、村の建造物が無限に密集して生成される世界へと変換する、独立型ワールド生成データパックを制作。"
     },
     {
       date: "2025年1月",
-      text: "Official Ro-Scale Trains - Honorable Contributor。DCC Programmer、DCC Controller、DCC Consist Editorなどのツールの3Dモデルとコードベースを刷新。"
+      text: "Official Ro-Scale Trains - 功労協力者。DCC Programmer、DCC Controller、DCC Consist Editorなどのツールについて、3Dモデルとプログラムを刷新。その成果は後に複数のRoblox鉄道ゲームで採用された。"
     },
     {
       date: "2023年9月",
-      text: "Jenson Nuclear Power Plant Research Center - Modeler & Programmer。原子炉内の原子相互作用、熱出力、発電などを再現する加圧水型原子炉（PWR）シミュレーターを友人と開発。"
+      text: "Jenson Nuclear Power Plant Research Center - 3Dモデラー・プログラマー。友人と共同で、原子の相互作用、熱出力、発電など、実際の原子力発電所の運転を再現する加圧水型原子炉（PWR）シミュレーターを開発。"
     },
     {
       date: "2023年8月",
-      text: "Foxtrot-9 Nuclear Reactor - Modeler & Programmer。Quantum Scienceグループに着想を得たファンメイドの原子炉レプリカとゲームプレイ拡張を小規模チームで開発。"
+      text: "Foxtrot-9 Nuclear Reactor - 3Dモデラー・プログラマー。少人数のチームで、RobloxのQuantum Scienceグループに着想を得たファンメイドの原子炉レプリカとゲームシステムの拡張を開発。"
     },
     {
       date: "2021年7月",
-      text: "Project: Null Zones - Creator。Kane PixelsのBackrooms作品に着想を得たショーケースゲーム。Robloxの高度なカスタムPBR、環境演出、アニメーションによるストーリーテリングを実装。"
+      text: "Project: Null Zones - 制作者。Kane PixelsのBackrooms作品に着想を得たショーケースゲームを制作。Robloxの高度なカスタムPBR表現、環境演出、アニメーションを活用したストーリー表現を実装。"
     },
     {
       date: "2021年9月",
-      text: "Aperture Ruins - Creator。Portal 2およびPortal Stories: Melに基づいた環境デザインのショーケースゲームを制作。"
+      text: "Aperture Ruins - 制作者。Portal 2およびPortal Stories: Melを題材に、独自の環境デザインや空間表現を披露するショーケースゲームを制作。"
     },
     {
       date: "2018年2月～2022年7月",
-      text: "Project: Fast-TH - Creator。初めて完全にゼロから開発・完成させた鉄道ゲーム。タイの鉄道コミュニティで注目を集め、本格的な開発活動の出発点となった。"
+      text: "Project: Fast-TH - 制作者。企画から開発まで完全に独力で行った初の完成済み鉄道ゲーム。大きな注目を集め、Thai Rail Communityへの参加や、その後の本格的な開発活動につながる最初の重要なプロジェクトとなった。"
     }
   ],
+
   account: "",
+
   sites: {
     roblox: "https://www.roblox.com/ja/users/1197203582/profile",
     x: "https://x.com/GST_RBLX_TRC",
