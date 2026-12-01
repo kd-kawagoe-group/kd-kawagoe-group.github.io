@@ -202,7 +202,7 @@ const SITE = {
        reading: "しろ",
        group: "CEO〈最高経営責任者〉",
        role: "CEO〈最高経営責任者〉",
-       image: "images/creators/siro.png",
+       image: "images/creators/sirotya.png",
        skills: "得意なこと",
        bio: ["紹介文"],
        history: [ { date: "2025年1月", text: "活動内容" } ],
