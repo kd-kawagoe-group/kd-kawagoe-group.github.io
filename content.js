@@ -239,18 +239,89 @@ const SITE = {
        sites: { roblox: "https://www.roblox.com/ja/users/9793341735/profile", x: "", instagram: "", youtube: "", booth: "", discord: "https://discord.com/users/1105509004077183008" },
     },
     {
-       name: "StudiowikiGST",
-       font: "pixel",
-       reading: "スタジオウィキ",
-       group: "開発者",
-       role: "開発者",
-       image: "images/creators/studiowiki.jpeg",
-       skills: "未記入",
-       bio: ["未記入"],
-       history: [ { date: "未記入", text: "未記入" } ],
-       account: "",
-       sites: { roblox: "https://www.roblox.com/ja/users/1197203582/profile", x: "", instagram: "", youtube: "", booth: "", discord: "https://discord.com/users/660026599097368588" },
+  name: "StudiowikiGST",
+  font: "pixel",
+  reading: "スタジオウィキ",
+  group: "開発者",
+  role: "開発者",
+  image: "images/creators/studiowiki.png",
+  skills: "Programming, 3D Modeling, Animation, Environment Art, CAD & Simulation, Linux & Server Administration, UI & Graphic Design, Project & Community Management",
+  bio: [
+    "Self-taught developer and 3D artist specializing in physics-based sandbox games and technical simulations. Experienced in gameplay programming, backend server infrastructure, community management, and engineering."
+  ],
+  history: [
+    {
+      date: "2025年11月～現在",
+      text: "Mikawa Railway - Developer。Robloxの物理演算やエンジンの制約に関する研究開発、および基本的な鉄道システムの開発。"
     },
+    {
+      date: "2025年4月～現在",
+      text: "TH Kingdom of Thailand Roleplay - Investigator of Internal Security Operations。3Dモデルやアセットの盗用調査、リーク・Exploit・不正利用者への対応。"
+    },
+    {
+      date: "2025年2月～現在",
+      text: "JP Studio - Full Stack Programmer。プレイヤーデータベース、鉄道システム、ゲーム管理ツールなどのバックエンドインフラを担当。"
+    },
+    {
+      date: "2024年4月～現在",
+      text: "THAISCALE Railway Company - Contributor。Ro-Scale鉄道システム向けのゲームアセットやスクリプト、コミュニティイベントに貢献。"
+    },
+    {
+      date: "2020年9月～現在",
+      text: "Thai Rail Community Game Advisory - Lead Developer & Head of Management。タイ最古のRoblox鉄道ファンコミュニティを運営。プログラミング、Webサービス、環境デザイン、UI・グラフィックデザイン、広報を統括。"
+    },
+    {
+      date: "2022年11月～2026年10月",
+      text: "Hakura Railway - Contributor & Systems Administrator。Discord BotやHakura PA Music Bot、Hakura NotifyなどのWebサービス・バックエンド管理、およびHakura Atomic Research Laboratoryの開発に参加。"
+    },
+    {
+      date: "2025年9月～2026年4月",
+      text: "Kernix Studios - Short-Term Game Developer。Fading HeightsやCountryBall Landなどのインディーゲーム開発に参加し、ゲームプレイシステムを開発。"
+    },
+    {
+      date: "2023年1月～2026年3月",
+      text: "Thailand's Creative & Virtual Agency (Meta) - Instructor。小学生・中学生15名を対象に、コンピューター、プログラミング、3Dデザイン、デジタル起業について週末に指導。"
+    },
+    {
+      date: "2025年9月",
+      text: "Infinite Villager Structures - Creator。Minecraftのオーバーワールドを無限に広がる高密度な村構造に変換するワールド生成データパックを制作。"
+    },
+    {
+      date: "2025年1月",
+      text: "Official Ro-Scale Trains - Honorable Contributor。DCC Programmer、DCC Controller、DCC Consist Editorなどのツールの3Dモデルとコードベースを刷新。"
+    },
+    {
+      date: "2023年9月",
+      text: "Jenson Nuclear Power Plant Research Center - Modeler & Programmer。原子炉内の原子相互作用、熱出力、発電などを再現する加圧水型原子炉（PWR）シミュレーターを友人と開発。"
+    },
+    {
+      date: "2023年8月",
+      text: "Foxtrot-9 Nuclear Reactor - Modeler & Programmer。Quantum Scienceグループに着想を得たファンメイドの原子炉レプリカとゲームプレイ拡張を小規模チームで開発。"
+    },
+    {
+      date: "2021年7月",
+      text: "Project: Null Zones - Creator。Kane PixelsのBackrooms作品に着想を得たショーケースゲーム。Robloxの高度なカスタムPBR、環境演出、アニメーションによるストーリーテリングを実装。"
+    },
+    {
+      date: "2021年9月",
+      text: "Aperture Ruins - Creator。Portal 2およびPortal Stories: Melに基づいた環境デザインのショーケースゲームを制作。"
+    },
+    {
+      date: "2018年2月～2022年7月",
+      text: "Project: Fast-TH - Creator。初めて完全にゼロから開発・完成させた鉄道ゲーム。タイの鉄道コミュニティで注目を集め、本格的な開発活動の出発点となった。"
+    }
+  ],
+  account: "",
+  sites: {
+    roblox: "https://www.roblox.com/ja/users/1197203582/profile",
+    x: "https://x.com/GST_RBLX_TRC",
+    instagram: "",
+    youtube: "https://www.youtube.com/channel/UCFoZL_1gHnQflu7S6N4AHRw",
+    booth: "",
+    discord: "https://discord.com/users/660026599097368588",
+    github: "https://github.com/StudiowikiGST"
+  }
+},
     {
        name: "仙台ちょっぱーchopper",
        reading: "せんだいチョッパー",
