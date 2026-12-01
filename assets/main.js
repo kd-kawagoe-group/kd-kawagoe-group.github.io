@@ -315,7 +315,7 @@
           <span class="rmap-line" aria-hidden="true"></span>
           ${st.map((x, k) => {
             const p = clampP(x.percent);
-            return `<button class="rst rst-${stClass(x.status, p)}" role="tab" aria-selected="false" data-k="${k}" type="button">
+            return `<button class="rst rst-${stClass(x.status, p)}" role="tab" aria-selected="false" data-k="${k}" type="button" style="--i:${k}">
               <span class="rst-node" aria-hidden="true"></span>
               <span class="rst-name">${esc(stName(x))}</span>
               <span class="rst-en">${EN ? "" : esc(x.en || "")}</span>
@@ -350,6 +350,11 @@
     mount(mapsNow, now);
     if (!now.length) mapsNow.innerHTML = `<p class="no-result">${tr("現在開発中の路線はありません。")}</p>`;
     mount(mapsPast, past);
+    // 画面に入ったらバーを「にゅっ」と伸ばす（CSS の .rmap.in で動く）
+    const io = "IntersectionObserver" in window
+      ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.2 })
+      : null;
+    document.querySelectorAll(".rmap").forEach((el) => (io ? io.observe(el) : el.classList.add("in")));
     const ph = document.getElementById("past-head");
     if (ph) ph.hidden = !past.length;
   }
