@@ -276,12 +276,12 @@ const SITE = {
       status: "制作中",
       date: "2026年11月16日〜",
       stations: [
-        { name: "大正",   en: "Taisyo",        percent: 0, status: "未着手", text: "" },
-        { name: "月進",   en: "Gesin",      percent: 0, status: "未着手", text: "" },
+        { name: "河越",   en: "Kawagoe",      percent: 1, status: "着手中", text: "" },
+        { name: "南古屋", en: "Minami-Furuya", percent: 1, status: "着手中", text: "" },
+        { name: "古茂塚",   en: "Komotsuka",     percent: 1, status: "着手中", text: "" },
         { name: "西大正", en: "Nishi-Taisyo",  percent: 0, status: "未着手", text: "" },
-        { name: "古茂塚",   en: "Komotsuka",     percent: 0, status: "未着手", text: "" },
-        { name: "南古屋", en: "Minami-Furuya", percent: 0, status: "未着手", text: "" },
-        { name: "河越",   en: "Kawagoe",      percent: 0, status: "未着手", text: "" },
+        { name: "月進",   en: "Gesin",      percent: 0, status: "未着手", text: "" },
+        { name: "大正",   en: "Taisyo",        percent: 0, status: "未着手", text: "" },
       ],
       updates: [
         { date: "2026年11月16日", text: "制作を開始", text_en: "Production started" },
