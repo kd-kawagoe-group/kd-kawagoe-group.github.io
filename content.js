@@ -205,10 +205,10 @@ const SITE = {
        image: "images/creators/sirotya.png",
        skills: "ステッカー,方向幕,LED,サインシステム各類,テロップ,デザイン",
        bio: ["PowerPointで主にテレビテロップの再現や駅名標の再現をしています。"],
-       history: [ { date: "2025年5月", text: "Xを開設" } 
-                  { date: "2025年8月", text: "本格的にテロップを再現" } 
-                  { date: "2026年7月", text: "フォロワー3100人突破" } 
-                  { date: "2026年11月", text: "河越電鉄を設立、CEO就任" } 
+       history: [ { date: "2025年5月", text: "Xを開設" },
+                  { date: "2025年8月", text: "本格的にテロップを再現" },
+                  { date: "2026年7月", text: "フォロワー3100人突破" },
+                  { date: "2026年11月", text: "河越電鉄を設立、CEO就任" },
                 ],
        account: "",
        sites: { roblox: "https://www.roblox.com/ja/users/11420012989/profile", x: "x.com/shiro_telop", instagram: "", youtube: "", booth: "", discord: "https://discord.com/users/1400426285129404478" },
