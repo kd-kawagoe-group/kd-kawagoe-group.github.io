@@ -32,7 +32,7 @@
     "モデラ―": "Modeler", "モデラー": "Modeler", "プログラマー": "Programmer", "開発者": "Developer", "広報": "PR",
     "代表": "Representative", "代表取締役": "Representative Director",
     "CEO〈最高経営責任者〉": "CEO", "CCO〈最高執行責任者〉": "CCO",
-    "得意なこと": "Skills", "紹介文": "Bio", "活動内容": "Activity",
+    "外部アカウントリンク": "External account link", "得意なこと": "Skills", "紹介文": "Bio", "活動内容": "Activity",
   };
   const tr = (v) => (EN && typeof v === "string" && UI[v]) || v;
   // 項目の英語版（xxx_en）があれば英語のときそちらを使う。なければ日本語（辞書にあれば辞書の英語）
@@ -254,7 +254,8 @@
     // 詳細画面
     const open = (i, push) => {
       const c = people[i]; if (!c) return;
-      const links = { ...(c.sites || {}), roblox: c.account };   // Roblox は account の欄から
+      const links = c.sites || {};
+      const acc = safeUrl(c.account);   // 「外部アカウントリンク」
       const sites = [["roblox", "Roblox"], ...SITES].map(([k, label]) => ({ k, label, u: safeUrl(links[k]) })).filter((x) => x.u);
       tabs.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x.dataset.group === c.group));
       cr.hidden = true; detail.hidden = false;
@@ -267,6 +268,7 @@
         <div class="cd-bio md">${[].concat(T(c, "bio") || []).map((t) => md(tr(t))).join("")}</div>
         ${(c.history || []).length ? `<hr><h3>${tr("〇主な活動履歴")}</h3>
           <dl class="cd-history">${c.history.map((h) => `<dt>${esc(dateT(h))}</dt><dd>${EN ? ": " : "："}${histText(h)}</dd>`).join("")}</dl>` : ""}
+        ${acc ? `<a class="pill pill-account pill-wide" href="${esc(acc)}" target="_blank" rel="noopener">${tr("外部アカウントリンク")}</a>` : ""}
         ${sites.length ? `<hr><h3>${tr("〇アカウント・リンク")}</h3>
           <div class="cd-sites">${sites.map((x) => `<a class="pill pill-${x.k}" href="${esc(x.u)}" target="_blank" rel="noopener">${ICON[x.k] || ""}${esc(x.label)}</a>`).join("")}</div>` : ""}
         <button class="cd-back" type="button">${tr("‹ 一覧にもどる")}</button>`;

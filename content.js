@@ -134,9 +134,10 @@ const SITE = {
   // 一覧に顔と名前が並び、クリックすると大きな詳細ページが開きます。
   //   image   : images/creators/ に画像を入れてファイル名を書く（なければ "" → 頭文字を表示）
   //   history : 活動履歴。game に作品名を書くと、文中のその部分が緑色に（gameUrl を書くとリンクに）
-  //   sites   : X・Instagramなどのリンク先URL。空 "" のものは表示されません
+  //   sites   : roblox・x・instagram・youtube・booth・discord のリンク先URL。空 "" のものは表示されません
   //   font    : "pixel" と書くと、この人の「名前」だけピクセル風のフォントになります（書かなければ通常）
-  //   account : RobloxアカウントのURL（プロフィールページ）。「アカウント・リンク」の先頭に Roblox として表示。空 "" なら非表示
+  //   account : 「外部アカウントリンク」ボタンのURL（guns.lol などのまとめページ）。空 "" なら非表示
+  //   sites   の roblox : RobloxアカウントのURL（「アカウント・リンク」の先頭に Roblox として表示）
   creators: [
     {
       name: "Reo._.da",
@@ -162,7 +163,7 @@ const SITE = {
         { date: "2026年11月", text: "河越電鉄｜Kawagoe Electric Railwayの開発チームに加わる。", text_en: "Joined the Kawagoe Electric Railway development team." },
         { date: "2026年12月", text: "河越電鉄｜Kawagoe Electric Railwayのサイトデザインを考案、制作。", text_en: "Designed and built the Kawagoe Electric Railway website." },
       ],
-      account: "",
+      account: "https://guns.lol/reo._.da",
       sites: {
         x: "https://x.com/PR_purinkun",
         instagram: "https://www.instagram.com/reo._.da7/?hl=ja",
@@ -185,8 +186,9 @@ const SITE = {
         { date: "2026年11月", text: "河越電鉄｜Kawagoe Electric Railwayの開発チームに加わる。", text_en: "Joined the Kawagoe Electric Railway development team." },
         { date: "2026年12月", text: "河越電鉄｜Kawagoe Electric Railwayのサイトデザインを考案、制作。", text_en: "Designed and built the Kawagoe Electric Railway website." },
       ],
-      account: "https://www.roblox.com/ja/users/11422211618/profile",
+      account: "",
       sites: {
+        roblox: "https://www.roblox.com/ja/users/11422211618/profile",
         x: "",
         instagram: "",
         youtube: "",
@@ -203,8 +205,8 @@ const SITE = {
        skills: "得意なこと",
        bio: ["紹介文"],
        history: [ { date: "2025年1月", text: "活動内容" } ],
-       account: "https://www.roblox.com/ja/users/11420012989/profile",
-       sites: { x: "", instagram: "", youtube: "", booth: "", discord: "https://discord.com/users/1400426285129404478" },
+       account: "",
+       sites: { roblox: "https://www.roblox.com/ja/users/11420012989/profile", x: "", instagram: "", youtube: "", booth: "", discord: "https://discord.com/users/1400426285129404478" },
     },
     {
        name: "oioi masato",
@@ -215,8 +217,8 @@ const SITE = {
        skills: "得意なこと",
        bio: ["紹介文"],
        history: [ { date: "2025年1月", text: "活動内容" } ],
-       account: "https://www.roblox.com/ja/users/9793341735/profile",
-       sites: { x: "", instagram: "", youtube: "", booth: "", discord: "https://discord.com/users/1105509004077183008" },
+       account: "",
+       sites: { roblox: "https://www.roblox.com/ja/users/9793341735/profile", x: "", instagram: "", youtube: "", booth: "", discord: "https://discord.com/users/1105509004077183008" },
     },
     {
        name: "StudiowikiGST",
@@ -228,8 +230,8 @@ const SITE = {
        skills: "得意なこと",
        bio: ["紹介文"],
        history: [ { date: "2025年1月", text: "活動内容" } ],
-       account: "https://www.roblox.com/ja/users/1197203582/profile",
-       sites: { x: "", instagram: "", youtube: "", booth: "", discord: "https://discord.com/users/660026599097368588" },
+       account: "",
+       sites: { roblox: "https://www.roblox.com/ja/users/1197203582/profile", x: "", instagram: "", youtube: "", booth: "", discord: "https://discord.com/users/660026599097368588" },
     },
     {
        name: "仙台ちょっぱーchopper",
@@ -254,7 +256,7 @@ const SITE = {
     //   bio: ["紹介文"],
     //   history: [ { date: "2025年1月", text: "活動内容" } ],
     //   account: "",
-    //   sites: { x: "", instagram: "", youtube: "", booth: "", discord: "" },
+    //   sites: { roblox: "", x: "", instagram: "", youtube: "", booth: "", discord: "" },
     // },
   ],
 
