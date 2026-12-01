@@ -9,7 +9,7 @@
 .rmap-badge{background:color-mix(in srgb,var(--c) 12%,#fff);color:var(--c);border:1px solid color-mix(in srgb,var(--c) 35%,#fff);font-weight:700;font-size:12px;border-radius:999px;padding:5px 14px}
 
 .rmap-track{position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr);background:#f6f9f7;border:1px solid #e4ece7;border-radius:14px;padding:34px 8px 22px}
-.rmap-line{position:absolute;top:52px;left:calc(100% / (2 * var(--n)));right:calc(100% / (2 * var(--n)));height:8px;border-radius:4px;transform:translateY(-50%);background:linear-gradient(90deg,var(--c) var(--fp),var(--line) var(--fp))}
+.rmap-line{position:absolute;top:52px;left:calc(100% / (2 * var(--n)));right:calc(100% / (2 * var(--n)));height:8px;border-radius:4px;transform:translateY(-50%);background:linear-gradient(90deg,var(--c) var(--fill),var(--line) var(--fill))}
 .rst{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:0 2px;font:inherit;color:inherit;cursor:pointer;min-width:0}
 .rst-node{position:relative;width:36px;height:36px;border-radius:50%;background:#fff;border:3px solid var(--c);box-shadow:0 0 0 5px #f6f9f7;margin-bottom:10px;transition:transform .18s,box-shadow .18s,background .18s}
 .rst-node::after{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--c);transition:transform .18s}
@@ -48,7 +48,7 @@
 @media (max-width:680px){
   .rmap{padding:20px 16px 16px}
   .rmap-track{grid-template-columns:1fr;gap:6px;padding:16px 12px 16px 12px}
-  .rmap-line{top:34px;bottom:34px;left:30px;right:auto;width:8px;height:auto;transform:none;background:linear-gradient(180deg,var(--c) var(--fp),var(--line) var(--fp))}
+  .rmap-line{top:34px;bottom:34px;left:30px;right:auto;width:8px;height:auto;transform:none;background:linear-gradient(180deg,var(--c) var(--fill),var(--line) var(--fill))}
   .rst{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:2px 12px;padding:6px 0}
   .rst-node{margin:0 8px 0 0;flex:none}
   .rst-name{font-size:16px;text-align:left}
@@ -70,22 +70,7 @@
 .rmap-hint{margin:6px 0 0;text-align:center;font-size:11px;color:#8a978f}
 @media (max-width:680px){.rmap-scroll .rmap-track{min-width:0}.rmap-hint{display:none}}
 
-/* ===== ページを開いたとき、進捗バーが「にゅっ」と伸びる ===== */
-@property --fp{syntax:"<percentage>";inherits:true;initial-value:0%}
-.rmap-line{--fp:0%}
-.rmap.in .rmap-line{animation:lineGrow 1.3s cubic-bezier(.22,1,.36,1) .15s both}
-@keyframes lineGrow{from{--fp:0%}to{--fp:var(--fill)}}
-/* 駅の丸もバーに合わせて、順番にぽんっと出る */
-.rmap .rst-node{opacity:0;transform:scale(.4)}
-.rmap.in .rst-node{opacity:1;transform:none;transition:opacity .35s ease,transform .5s cubic-bezier(.34,1.56,.64,1);transition-delay:calc(var(--i,0) * 70ms + 100ms)}
-.rmap.in .rst[aria-selected="true"] .rst-node{transform:scale(1.18)}
-.rmap.in .rst:hover .rst-node{transform:scale(1.1)}
-/* 駅をクリックしたとき・最初に開いたときの、下のパネルのバー */
-.rmap-panel .progress span{transform-origin:left center}
-.rmap.in .rmap-panel .progress span{animation:barGrow 1s cubic-bezier(.22,1,.36,1) .25s both}
-@keyframes barGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@media (prefers-reduced-motion:reduce){
-  .rmap.in .rmap-line,.rmap.in .rmap-panel .progress span{animation:none}
-  .rmap-line{--fp:var(--fill)}
-  .rmap .rst-node{opacity:1;transform:none;transition:none}
-}
+/* ===== 下のパネル（駅の開発完了率）のバーが、滑らかに伸びる ===== */
+.rmap-panel .progress span{width:0;transition:width 1.1s cubic-bezier(.22,1,.36,1)}
+.rmap-panel .num,.rmap-foot .num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.rmap-panel .progress span{transition:none}}

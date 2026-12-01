@@ -315,7 +315,7 @@
           <span class="rmap-line" aria-hidden="true"></span>
           ${st.map((x, k) => {
             const p = clampP(x.percent);
-            return `<button class="rst rst-${stClass(x.status, p)}" role="tab" aria-selected="false" data-k="${k}" type="button" style="--i:${k}">
+            return `<button class="rst rst-${stClass(x.status, p)}" role="tab" aria-selected="false" data-k="${k}" type="button">
               <span class="rst-node" aria-hidden="true"></span>
               <span class="rst-name">${esc(stName(x))}</span>
               <span class="rst-en">${EN ? "" : esc(x.en || "")}</span>
@@ -325,8 +325,31 @@
         </div></div>
         ${st.length > 8 ? `<p class="rmap-hint">${tr("← 横にスクロールできます →")}</p>` : ""}
         <div class="rmap-panel" role="tabpanel" aria-live="polite"></div>
-        <div class="rmap-foot"><span>${EN ? "Overall completion" : "路線全体の開発完了率"} <strong>${avg}%</strong></span>${ups}</div>
+        <div class="rmap-foot"><span>${EN ? "Overall completion" : "路線全体の開発完了率"} <strong><span class="num" data-to="${avg}">${avg}</span>%</strong></span>${ups}</div>
       </article>`;
+    };
+    // 下のパネルのバーを、0%から滑らかに伸ばす（数字も0から数える）
+    const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const countUp = (node, to, ms) => {
+      if (reduce || !to) { node.textContent = to; return; }
+      let t0 = null;   // 最初のフレームの時刻を基準にする
+      const step = (now) => {
+        if (t0 === null) t0 = now;
+        const t = Math.max(0, Math.min(1, (now - t0) / ms));
+        node.textContent = Math.max(0, Math.round(to * (1 - Math.pow(1 - t, 3))));
+        if (t < 1) requestAnimationFrame(step);
+      };
+      node.textContent = 0;
+      requestAnimationFrame(step);
+    };
+    const playPanel = (el) => {
+      const bar = el.querySelector(".rmap-panel .progress span");
+      if (bar) {
+        bar.style.width = "0%";
+        void bar.offsetWidth;                       // 0%の状態を一度反映してから
+        requestAnimationFrame(() => { bar.style.width = bar.dataset.w + "%"; });
+      }
+      el.querySelectorAll(".rmap-panel .num, .rmap-foot .num").forEach((n) => countUp(n, +n.dataset.to, 1100));
     };
     const mount = (host, list) => {
       host.innerHTML = list.map(mapHtml).join("");
@@ -338,11 +361,12 @@
           const p = clampP(x.percent);
           el.querySelectorAll(".rst").forEach((b) => b.setAttribute("aria-selected", +b.dataset.k === k));
           panel.className = `rmap-panel rst-${stClass(x.status, p)}`;
-          panel.innerHTML = `<div class="rp-head"><h4>${EN ? `${esc(stName(x))} Station` : `${esc(x.name)}駅${x.en ? ` <span>(${esc(x.en)} Station)</span>` : ""}`}</h4><span class="rp-pct">${EN ? "Completion" : "開発完了率"} ${p}%</span></div>
-            <div class="progress"><span style="width:${p}%"></span></div>
+          panel.innerHTML = `<div class="rp-head"><h4>${EN ? `${esc(stName(x))} Station` : `${esc(x.name)}駅${x.en ? ` <span>(${esc(x.en)} Station)</span>` : ""}`}</h4><span class="rp-pct">${EN ? "Completion" : "開発完了率"} <span class="num" data-to="${p}">${p}</span>%</span></div>
+            <div class="progress"><span data-w="${p}" style="width:0%"></span></div>
             <div class="md">${md((EN && x.text_en) || x.text || tr("この駅の詳細は準備中です。"))}</div>`;
+          if (el.classList.contains("in")) playPanel(el);   // 駅を押すたびに、バーが0%から伸びる
         };
-        el.querySelectorAll(".rst").forEach((b) => b.addEventListener("click", () => show(+b.dataset.k)));
+        el.querySelectorAll(".rst").forEach((b) => b.addEventListener("click", () => { el.classList.add("in"); show(+b.dataset.k); }));   // 押したら必ず伸ばす
         show(+el.dataset.start);
       });
     };
@@ -350,11 +374,12 @@
     mount(mapsNow, now);
     if (!now.length) mapsNow.innerHTML = `<p class="no-result">${tr("現在開発中の路線はありません。")}</p>`;
     mount(mapsPast, past);
-    // 画面に入ったらバーを「にゅっ」と伸ばす（CSS の .rmap.in で動く）
+    // 画面に入ったら、パネルのバーを伸ばし始める
+    const start = (el) => { el.classList.add("in"); playPanel(el); };
     const io = "IntersectionObserver" in window
-      ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.2 })
+      ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { start(e.target); io.unobserve(e.target); } }), { threshold: 0.2 })
       : null;
-    document.querySelectorAll(".rmap").forEach((el) => (io ? io.observe(el) : el.classList.add("in")));
+    document.querySelectorAll(".rmap").forEach((el) => (io ? io.observe(el) : start(el)));
     const ph = document.getElementById("past-head");
     if (ph) ph.hidden = !past.length;
   }
