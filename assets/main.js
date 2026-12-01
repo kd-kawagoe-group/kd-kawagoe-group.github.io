@@ -1,5 +1,5 @@
 // ここは表示用のプログラムです。内容の編集は content.js で行ってください。
-(function () {
+(async function () {
   const S = typeof SITE !== "undefined" ? SITE : {};
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const TAGS = { "開発進捗": "dev", "車両": "car", "イベント": "event", "路線開発": "route", "Webサイト": "web" };
@@ -34,7 +34,8 @@
     "CEO〈最高経営責任者〉": "CEO", "CCO〈最高執行責任者〉": "CCO",
     "外部アカウントリンク": "External account link", "得意なこと": "Skills", "紹介文": "Bio", "活動内容": "Activity",
   };
-  const tr = (v) => (EN && typeof v === "string" && UI[v]) || v;
+  const AUTO = {};   // 自動翻訳の結果（日本語の文 → 英語）
+  const tr = (v) => (EN && typeof v === "string" && (UI[v] || AUTO[v])) || v;
   // 項目の英語版（xxx_en）があれば英語のときそちらを使う。なければ日本語（辞書にあれば辞書の英語）
   const T = (o, k) => {
     if (!o) return "";
@@ -53,6 +54,123 @@
   };
   const roleT = (c) => (EN && c.role_en) ? c.role_en : tr(c.role || c.group || "");
   const stName = (x) => (EN ? (x.name_en || x.en || x.name) : x.name);
+
+  // ===== 自動翻訳（日本語 → 英語）=====
+  // content.js に英語（xxx_en）を書かなくても、英語表示のときに自動で翻訳します。
+  //  1) Chrome 内蔵の翻訳機能が使えるときはそれを使用（無料・端末内で処理）
+  //  2) だめなら MyMemory の無料翻訳を使用
+  //  翻訳結果はブラウザに保存されるので、2回目以降はすぐ表示されます。
+  //  xxx_en を書いたところは、そちらが優先されます。
+  const JA_RE = /[\u3040-\u30ff\u3400-\u9fff]/;
+  const CACHE_KEY = "kd-tr-cache-v1";
+  let cache = {};
+  try { cache = JSON.parse(localStorage.getItem(CACHE_KEY) || "{}"); } catch (e) {}
+  const saveCache = () => {
+    try {
+      let t = JSON.stringify(cache);
+      if (t.length > 300000) { cache = {}; t = "{}"; }
+      localStorage.setItem(CACHE_KEY, t);
+    } catch (e) {}
+  };
+  let browserT = null, quotaOut = false;
+  const getBrowserT = async () => {
+    if (browserT !== null) return browserT;
+    browserT = false;
+    try {
+      if (typeof Translator !== "undefined") {
+        const opt = { sourceLanguage: "ja", targetLanguage: "en" };
+        if ((await Translator.availability(opt)) === "available") browserT = await Translator.create(opt);
+      }
+    } catch (e) {}
+    return browserT;
+  };
+  const decodeHtml = (t) => new DOMParser().parseFromString(t, "text/html").documentElement.textContent;
+  const mtChunk = async (chunk) => {
+    if (cache[chunk]) return cache[chunk];
+    let out = "";
+    const bt = await getBrowserT();
+    if (bt) { try { out = await bt.translate(chunk); } catch (e) { out = ""; } }
+    if (!out && !quotaOut) {
+      try {
+        const r = await fetch("https://api.mymemory.translated.net/get?langpair=ja%7Cen&q=" + encodeURIComponent(chunk), { referrerPolicy: "no-referrer" });
+        const j = await r.json();
+        const t = j && j.responseData && j.responseData.translatedText;
+        if (j.quotaFinished || !t || /MYMEMORY WARNING|INVALID/i.test(t)) quotaOut = true;
+        else out = decodeHtml(t);
+      } catch (e) {}
+    }
+    if (out) { cache[chunk] = out; }
+    return out;
+  };
+  // 長い文を、翻訳しやすい長さ（約140文字）に区切る
+  const splitChunks = (text) => {
+    const parts = text.match(/[^。！？!?]+[。！？!?]*/g) || [text];
+    const res = []; let cur = "";
+    for (const p of parts) {
+      if ((cur + p).length > 140 && cur) { res.push(cur); cur = p; } else cur += p;
+    }
+    if (cur) res.push(cur);
+    return res;
+  };
+  const GLOSSARY = { ...(S.glossary || {}) };
+  // 路線図の駅名は、駅に書いたローマ字（en）を自動で固有名詞として使う（例: 指扇 → Sashiogi）
+  (S.routes || []).forEach((r) => (r.stations || []).forEach((x) => { if (x.name && x.en && !GLOSSARY[x.name]) GLOSSARY[x.name] = x.en; }));
+  const GAMES = [...new Set((S.creators || []).flatMap((c) => (c.history || []).map((h) => h.game).filter(Boolean)))];
+  const mtText = async (src) => {
+    // 固有名詞は翻訳前に英語へ置き換え、ゲーム名は翻訳されないよう目印にしておく
+    const keep = [];
+    let text = src;
+    GAMES.forEach((g) => { if (text.includes(g)) { keep.push(g); text = text.split(g).join(`ZQ${keep.length - 1}X`); } });
+    Object.keys(GLOSSARY).sort((a, b) => b.length - a.length).forEach((k) => { text = text.split(k).join(GLOSSARY[k]); });
+    const lines = text.split(/\r?\n/);
+    const outLines = [];
+    for (const raw of lines) {
+      const m = raw.match(/^(\s*(?:#{1,3}\s+|-#\s+|>\s?|[-*]\s+))?([\s\S]*)$/);
+      const prefix = (m[1] || "").trimStart(), body = m[2];
+      if (!JA_RE.test(body)) { outLines.push(raw.trim()); continue; }
+      // [文字](リンク先) のリンク先は翻訳しない
+      const urls = [];
+      const safe = body.replace(/\]\(([^)\s]+)\)/g, (mm, u) => { urls.push(u); return `]ZU${urls.length - 1}X`; });
+      let tr1 = "";
+      for (const ch of splitChunks(safe)) {
+        const t = JA_RE.test(ch) ? await mtChunk(ch) : ch;
+        tr1 += (tr1 && t ? " " : "") + (t || ch);
+      }
+      tr1 = tr1.replace(/\]\s*ZU(\d+)X/g, (mm, i) => `](${urls[+i]})`).replace(/ZU(\d+)X/g, (mm, i) => `(${urls[+i]})`);
+      outLines.push(prefix + tr1.trim());
+    }
+    let res = outLines.join("\n");
+    res = res.replace(/ZQ\s*(\d+)\s*X/g, (mm, i) => keep[+i] ?? mm);
+    return res;
+  };
+  // content.js の中の日本語の文章を集めて、まとめて翻訳する
+  const TR_KEYS = ["title", "text", "note", "badge", "skills", "bio", "lead", "group", "role", "status"];
+  const collect = (o, set) => {
+    if (Array.isArray(o)) { o.forEach((x) => collect(x, set)); return; }
+    if (!o || typeof o !== "object") return;
+    for (const [k, v] of Object.entries(o)) {
+      if (TR_KEYS.includes(k) && !o[k + "_en"]) {
+        [].concat(v).forEach((x) => { if (typeof x === "string" && JA_RE.test(x) && !UI[x] && !AUTO[x]) set.add(x); });
+      } else if (v && typeof v === "object" && k !== "sites" && k !== "links") collect(v, set);
+    }
+  };
+  const autoTranslate = async () => {
+    const todo = new Set();
+    collect(S, todo);
+    const list = [...todo];
+    let i = 0;
+    const worker = async () => {
+      while (i < list.length) {
+        const src = list[i++];
+        try { const out = await mtText(src); if (out && out !== src) AUTO[src] = out; } catch (e) {}
+      }
+    };
+    const run = Promise.all([worker(), worker(), worker()]).then(saveCache);
+    // 遅いときは待たずに表示（結果は保存され、次回から使われます）
+    await Promise.race([run, new Promise((r) => setTimeout(r, 7000))]);
+    saveCache();
+  };
+  if (EN) await autoTranslate();
 
   // 画面の固定の文言（HTML の data-en / data-en-html）を英語にする
   if (EN) {
@@ -363,7 +481,7 @@
           panel.className = `rmap-panel rst-${stClass(x.status, p)}`;
           panel.innerHTML = `<div class="rp-head"><h4>${EN ? `${esc(stName(x))} Station` : `${esc(x.name)}駅${x.en ? ` <span>(${esc(x.en)} Station)</span>` : ""}`}</h4><span class="rp-pct">${EN ? "Completion" : "開発完了率"} <span class="num" data-to="${p}">${p}</span>%</span></div>
             <div class="progress"><span data-w="${p}" style="width:0%"></span></div>
-            <div class="md">${md((EN && x.text_en) || x.text || tr("この駅の詳細は準備中です。"))}</div>`;
+            <div class="md">${md((EN && x.text_en) || tr(x.text) || tr("この駅の詳細は準備中です。"))}</div>`;
           if (el.classList.contains("in")) playPanel(el);   // 駅を押すたびに、バーが0%から伸びる
         };
         el.querySelectorAll(".rst").forEach((b) => b.addEventListener("click", () => { el.classList.add("in"); show(+b.dataset.k); }));   // 押したら必ず伸ばす
@@ -387,7 +505,7 @@
   // ABOUT
   const ab = S.about;
   const lead = document.getElementById("about-lead");
-  if (lead && ab) lead.innerHTML = [].concat(T(ab, "lead") || []).map((t) => md(t)).join("");
+  if (lead && ab) lead.innerHTML = [].concat(T(ab, "lead") || []).map((t) => md(tr(t))).join("");
   const cards = document.getElementById("about-cards");
   if (cards && ab) {
     cards.innerHTML = (ab.cards || []).map((c) => `
