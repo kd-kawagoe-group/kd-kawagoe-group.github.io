@@ -347,7 +347,7 @@ const SITE = {
        image: "images/creators/dfef.jpg",
        skills: "動画編集等",
        bio: [""],
-       history: [ { date: "", text: "" } ],
+       history: [ { date: "非公開", text: "非公開" } ],
        account: "",
        sites: { roblox: "https://www.roblox.com/ja/users/7569198211/profile", x: "", instagram: "", youtube: "", booth: "", discord: "https://discord.com/users/1102883177661464597" },
     },
