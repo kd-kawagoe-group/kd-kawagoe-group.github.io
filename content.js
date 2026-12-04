@@ -198,7 +198,7 @@ const SITE = {
       ],
       history: [
         { date: "2026年11月", text: "河越電鉄｜Kawagoe Electric Railwayの開発チームに加わる。", text_en: "Joined the Kawagoe Electric Railway development team." },
-        { date: "2026年12月", text: "河越電鉄｜Kawagoe Electric Railwayのサイトデザインを考案、制作。", text_en: "Designed and built the Kawagoe Electric Railway website." },
+        { date: "2026年12月", text: "河越電鉄｜Kawagoe Electric Railwayのサイト制作。", text_en: "Designed and built the Kawagoe Electric Railway website." },
       ],
       account: "",
       sites: {
@@ -333,9 +333,11 @@ const SITE = {
        group: "広報",
        role: "広報",
        image: "images/creators/senndai.png",
-       skills: "未記入",
-       bio: ["未記入"],
-       history: [ { date: "未記入", text: "未記入" } ],
+       skills: "マクドナルドに関する知識が豊富で、ハンバーガーのラップを包むことが得意です。また、走ることが速く、パソコンにもある程度詳しいです。",
+       bio: ["Webサイトの制作やオンラインコミュニティの運営などに関心があり、さまざまな活動に取り組んでいます。新しいことにも積極的に挑戦し、幅広い経験を積んでいきたいと考えています。"],
+       history: [ { date: "2025年", text: "オンラインコミュニティの運営やWebサイト制作などに取り組み" } 
+                 { date: "2026年", text: "河越電鉄関連の活動にも参加しています。" } 
+                ],
        account: "",
        sites: { roblox: "", x: "", instagram: "", youtube: "", booth: "", discord: "https://discord.com/users/1446115056377921621" },
     },
