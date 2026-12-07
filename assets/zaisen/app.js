@@ -1,5 +1,5 @@
-import { RELAY_URL } from "./config.js?v=2";
-import { buildLayout, headNode, signalAhead } from "./layout.js?v=2";
+import { RELAY_URL } from "./config.js?v=3";
+import { buildLayout, headNode, signalAhead } from "./layout.js?v=3";
 
 const STATE_INTERVAL = 5000;
 const SERVERS_INTERVAL = 8000;
@@ -377,17 +377,21 @@ function render() {
     const fwd = fwdId && L.N.get(fwdId);
     const right = fwd ? fwd.u >= n.u : s.dir > 0;
     const [x, y] = P(s.node);
+    const x0 = x;
     const side = right ? -1 : 1; // 左側通行: 右へ進む列車の信号は上、左へ進む列車の信号は下
     const a = aspects.get(s.key) || 0;
     const r = Math.max(2.6, Math.min(4.2, 2.4 + k * 5));
     const yy = y + side * (r + 9);
     const g = sv("g");
-    g.append(sv("line", { x1: x, y1: y + side * 3, x2: x, y2: yy, stroke: "#7c8883", "stroke-width": 1.2 }));
+    if (!s.stack) g.append(sv("line", { x1: x, y1: y + side * 3, x2: x, y2: yy, stroke: "#7c8883", "stroke-width": 1.2 }));
     if (s.shunt) {
       // 入換信号機: 白い灯 2 つ。停止は横に並び、進行は斜め(45 度)に並ぶ
       const go = a > 0 && a < 5;
       const dx = right ? -1 : 1;
       const w = 4 * r + 4;
+      // 本線の信号機と同じ柱にあるときは、本線の灯器の隣(進む向きの手前側)に並べる
+      const x = s.stack ? x0 + dx * (2 * (2 * r + 1.5) + 6) : x0;
+      if (s.stack) g.append(sv("line", { x1: x0, y1: yy, x2: x, y2: yy, stroke: "#7c8883", "stroke-width": 1 }));
       const bx0 = right ? x - w : x;
       g.append(sv("rect", { x: bx0, y: yy - 2 * r - 2, width: w, height: 4 * r + 4, fill: "#000", stroke: "#4a5450", "stroke-width": 0.8 }));
       const p0 = [x + dx * (r + 2), yy + r];
@@ -403,7 +407,7 @@ function render() {
         g.append(sv("circle", { cx, cy: yy, r, fill: LAMP[c] }));
       });
     }
-    if (showName) {
+    if (showName && !s.stack) {
       // 名前は灯器の外側(線路から遠い側)に、灯器と同じ向きへ寄せて書く
       g.append(sv("text", { x: right ? x - 1 : x + 1, y: yy + side * (2 * r + 6) + (side > 0 ? 3 : 0), "text-anchor": right ? "end" : "start", fill: "#8c9893", "font-size": 9.5 }, s.name.replace(/^.*:/, "")));
     }

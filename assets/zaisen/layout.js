@@ -206,13 +206,15 @@ export function buildLayout(map) {
   for (const r of map.signals || []) {
     if (!N.has(r[1])) continue;
     const sg = { key: r[0], node: r[1], dir: r[2], name: r[3], s: N.get(r[1]).s, shunt: /入換/.test(r[3]), alias: [] };
-    const k = sg.node + "|" + sg.dir;
+    const k = sg.node + "|" + sg.dir + (sg.shunt ? "|sh" : "");
     const prev = sigByPos.get(k);
     if (!prev) { sigByPos.set(k, sg); continue; }
     const weak = (x) => /灯式$/.test(x.name) || !x.name;
     if (weak(prev) && !weak(sg)) { sg.alias = [...prev.alias, prev.key]; sigByPos.set(k, sg); } else prev.alias.push(sg.key);
   }
   const sigs = [...sigByPos.values()];
+  // 本線の信号機と同じ所にある入換信号機は、本線の灯器のさらに外側へ描く
+  for (const sg of sigs) sg.stack = sg.shunt && sigByPos.has(sg.node + "|" + sg.dir) ? 1 : 0;
   for (const st of stations) {
     const c = (st.s0 + st.s1) / 2;
     let bestName = null, bestD = Infinity;
@@ -304,7 +306,7 @@ export function buildLayout(map) {
   }
   let minLane = 0, maxLane = 0;
   for (const n of N.values()) { minLane = Math.min(minLane, n.lane); maxLane = Math.max(maxLane, n.lane); }
-  const sigAt = new Map(sigs.map((sg) => [sg.node + "|" + (sg.dir < 0 ? -1 : 1), sg]));
+  const sigAt = new Map(sigs.filter((sg) => !sg.stack).map((sg) => [sg.node + "|" + (sg.dir < 0 ? -1 : 1), sg]));
   return { minLane, maxLane, N, main, onMain, chains, edges, sectionNodes, stations, signals: sigs, sigAt, branches, width, total, sx };
 }
 
