@@ -108,7 +108,8 @@ export function buildLayout(map) {
         bd = d2;
         bs = g.s0 + g.len * t;
         const cross = g.dx * (n.z - g.az) - g.dz * (n.x - g.ax);
-        bo = Math.sign(cross) * Math.sqrt(d2);
+        // 上下も反転する(川越を左にしたうえで、2番線・3番線などが本線の上側に来る向き)
+        bo = -Math.sign(cross) * Math.sqrt(d2);
       }
     }
     n.s = bs; n.off = bo;
