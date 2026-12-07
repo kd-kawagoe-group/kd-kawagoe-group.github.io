@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://kawagoe-zaisen.kawagoe-zaisen-relay.workers.dev https://games.roproxy.com https://api.mymemory.translated.net; frame-src https://www.youtube-nocookie.com; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="LIVE MAP | Kawagoe Electric Railway">在線表示 | 河越電鉄</title>
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Robloxの鉄道ゲーム「河越電鉄」の公式ポータルサイト。開発進捗・車両・イベント情報を発信しています。">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="assets/style.css?v=202612012007">
+  <link rel="stylesheet" href="assets/creators.css?v=202612012007">
+  <link rel="stylesheet" href="assets/routes.css?v=202612012007">
+  <link rel="stylesheet" href="assets/zaisen.css?v=202612080001">
+  <script type="module" src="assets/zaisen/app.js?v=202612080001"></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand">
+      <a href="index.html" aria-label="ホーム"><img class="logo" src="images/logo.png" alt=""></a>
+      <span class="brand-text">
+        <span class="brand-ja"><a href="index.html">河越電鉄</a> <a class="brand-roblox" href="https://www.roblox.com/ja/communities/800757954/Kawagoe-Railway#!/about" target="_blank" rel="noopener" title="Roblox グループ"><img src="images/roblox.png" alt="Roblox グループ" width="13" height="13"></a></span>
+        <a class="brand-en" href="index.html">KAWAGOE ELECTRIC RAILWAY</a>
+      </span>
+    </div>
+    <button class="menu-btn" aria-label="メニュー" aria-expanded="false">☰</button>
+    <nav class="nav">
+      <a href="index.html">HOME</a>
+      <a href="about.html">ABOUT</a>
+      <a href="creators.html">CREATORS</a>
+      <a href="route.html">ROUTE/PROGRESS</a>
+      <a href="zaisen.html" aria-current="page" data-en="LIVE MAP">在線表示</a>
+      <a href="contact.html" data-en="CONTACT">お問い合わせ</a>
+    </nav>
+  </div>
+</header>
+<div class="page-hero" role="img" aria-label="高架を走る電車"></div>
+<main class="zs">
+<section class="section">
+  <div class="section-head"><h2>LIVE MAP<small data-en="Train positions">在線表示</small></h2><div class="lead"></div><div></div></div>
+
+  <!-- サーバー選択 -->
+  <div id="pick" class="screen" hidden>
+    <p class="zs-lead" data-en="Pick a running server to see where trains are, signal aspects and switch positions on a CTC-style board.">いま動いているサーバーを選ぶと、列車の位置・信号・分岐の状態を運行表示盤の形で見られます。</p>
+    <div class="zs-toolbar">
+      <span class="zs-muted" id="pick-status">読み込み中…</span>
+      <button type="button" class="zs-btn ghost" id="pick-refresh" data-en="Refresh">更新</button>
+    </div>
+    <ul class="server-list" id="server-list" aria-live="polite"></ul>
+    <p class="zs-empty" id="server-empty" hidden data-en-html="No servers are running right now.&lt;br&gt;They will appear here when players join the game.">いま動いているサーバーはありません。<br>ゲームに人が入ると、ここに出てきます。</p>
+  </div>
+
+  <!-- 合言葉 -->
+  <div id="key" class="screen" hidden>
+    <p class="zs-lead" data-en="A passcode is required to view this page.">このページを見るには合言葉が必要です。</p>
+    <form id="key-form" class="key-form" autocomplete="off">
+      <input id="key-input" type="password" inputmode="text" aria-label="合言葉" required>
+      <button type="submit" class="zs-btn" data-en="View">見る</button>
+    </form>
+  </div>
+
+  <!-- 閲覧 -->
+  <div id="view" class="screen" hidden>
+    <div class="view-head">
+      <button type="button" class="zs-btn ghost back" id="back" data-en="← Servers">← サーバー一覧</button>
+      <div class="view-title">
+        <h3 id="view-name">サーバー</h3>
+        <span class="chip" id="view-kind" hidden data-en="TEST">テスト</span>
+      </div>
+      <div class="view-meta">
+        <div class="clock" title="ゲーム内の時刻"><span class="clock-label" data-en="IN-GAME TIME">ゲーム内時刻</span><span id="clock">--:--</span></div>
+        <div class="recv"><span class="dot" id="recv-dot"></span><span id="recv">接続中…</span></div>
+      </div>
+    </div>
+
+    <div class="panel-wrap">
+      <div class="panel-bar">
+        <div class="seg" role="group" aria-label="表示する区間">
+          <button type="button" data-jump="all" class="on" data-en="All">全線</button>
+          <span id="jump-stations"></span>
+        </div>
+        <div class="seg" role="group" aria-label="表示の仕方">
+          <button type="button" id="mode-block" class="on" title="閉塞(区間)ごとに赤く表示" data-en="Block">閉塞</button>
+          <button type="button" id="mode-exact" title="列車のいる位置だけを赤く表示" data-en="Exact">実位置</button>
+        </div>
+        <div class="seg" role="group" aria-label="拡大">
+          <button type="button" id="zoom-out" aria-label="縮小">−</button>
+          <button type="button" id="zoom-in" aria-label="拡大">＋</button>
+        </div>
+      </div>
+      <div class="panel" id="panel">
+        <svg id="board" role="img" aria-label="在線表示盤"></svg>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <div class="legend">
+        <span><i class="lg track"></i><span data-en="Clear">空き</span></span>
+        <span><i class="lg occ"></i><span data-en="Occupied">在線</span></span>
+        <span><i class="lg off"></i><span data-en="Switch: not set">分岐の開通していない側</span></span>
+        <span><i class="lamp g"></i><span data-en="Proceed">進行</span></span>
+        <span><i class="lamp y"></i><span data-en="Caution">注意</span></span>
+        <span><i class="lamp r"></i><span data-en="Stop">停止</span></span>
+        <span class="hint" data-en="Drag to move / wheel to zoom">ドラッグで移動・ホイールで拡大</span>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <h3><span data-en="Trains running">運転中の列車</span> <span class="count" id="train-count">0</span></h3>
+      <div class="table-scroll">
+      <table class="trains">
+        <thead><tr><th data-en="No.">列車番号</th><th data-en="Type">種別</th><th data-en="For">行先</th><th data-en="Position">いまの位置</th><th class="num" data-en="Speed">速度</th><th data-en="Status">状態</th></tr></thead>
+        <tbody id="train-rows"></tbody>
+      </table>
+      </div>
+      <p class="zs-empty small" id="train-empty" hidden data-en="No trains are running right now.">いま走っている列車はありません。</p>
+    </div>
+    <p class="zs-note" data-en="The board shows the game state received every few seconds. No player names or IDs are sent.">表示はゲームの状態を数秒おきに受け取ったものです。プレイヤーの名前などは送っていません。</p>
+  </div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">河越電鉄<span>Kawagoe Electric Railway</span></div>
+    <p class="footer-note" data-en="This is an unofficial fan project for a Roblox railway game. It has no affiliation with any real railway company or related organization.">当ファンプロジェクトはRoblox上の非公式鉄道ゲームです。実在の鉄道会社および関係各社とは一切関係ありません。</p>
+    <div class="social">
+      <a class="roblox" href="https://www.roblox.com/ja/communities/800757954/Kawagoe-Railway#!/about" data-link="roblox" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 1 1 18.8 18.8 23 23 5.2zm8.5 14.6-5.3-1.3 1.3-5.3 5.3 1.3z"/></svg><span data-en="Roblox Group">Roblox グループ</span></a>
+      <a class="youtube" href="https://youtube.com/@kawagoerailway234" data-link="youtube" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6z"/></svg>YouTube</a>
+      <a class="discord" href="https://discord.gg/HXBqhCrZdJ" data-link="discord" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.9 19.9 0 0 0 6 3l1.3-2.1a13 13 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4a13 13 0 0 1-2 1l1.3 2.1a19.8 19.8 0 0 0 6-3c.5-5.2-.9-9.7-3.6-13.7zM8 15.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.5 8 10.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg>Discord</a>
+    </div>
+    <div class="copyright">© 2026 河越電鉄 (Kawagoe Electric Railway Project). Built for Roblox Railway Enthusiasts.</div>
+  </div>
+</footer>
+<script src="assets/boot.js?v=202612012007" data-v="202612012007"></script>
+</body>
+</html>

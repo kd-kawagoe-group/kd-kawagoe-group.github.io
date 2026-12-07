@@ -1,0 +1,297 @@
+// 線路ノード(ゲームの座標)から、運行表示盤のような「横一直線の配線図」を自動で作る。
+// 本線(端から端までいちばん長い、直進側を通る道)を横軸にし、ほかの線は本線からの横のずれで段(番線)を決める。
+
+const LANE_STUDS = 15; // 線路の間隔(studs)。これで横のずれを段に直す
+
+export function buildLayout(map) {
+  const N = new Map();
+  for (const r of map.nodes) {
+    N.set(r[0], {
+      id: r[0], x: r[1], z: r[2],
+      next: r[3], prev: r[4], nextS: r[5], nextC: r[6], prevS: r[7], prevC: r[8],
+      branch: r[9], role: r[10], stop: !!r[11],
+      adj: new Set(),
+    });
+  }
+  const link = (a, b) => {
+    if (!a || !b || a === b || !N.has(a) || !N.has(b)) return;
+    N.get(a).adj.add(b);
+    N.get(b).adj.add(a);
+  };
+  for (const n of N.values()) for (const k of ["next", "prev", "nextS", "nextC", "prevS", "prevC"]) link(n.id, n[k]);
+
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+  // ---- 本線: 行き止まり同士でいちばん遠い組(分かれる側の線は少し遠回りに数えて、直進側を通らせる)
+  const ends = [...N.values()].filter((n) => n.adj.size === 1).map((n) => n.id);
+  const weight = (a, b) => dist(a, b) * (a.role === "diverge" || b.role === "diverge" ? 1.6 : 1);
+  function dijkstra(src) {
+    const d = new Map([[src, 0]]);
+    const prev = new Map();
+    const done = new Set();
+    // ノード数が数千なので単純な優先度付きキューで十分
+    const heap = [[0, src]];
+    while (heap.length) {
+      let bi = 0;
+      for (let i = 1; i < heap.length; i++) if (heap[i][0] < heap[bi][0]) bi = i;
+      const [du, u] = heap.splice(bi, 1)[0];
+      if (done.has(u)) continue;
+      done.add(u);
+      const nu = N.get(u);
+      for (const v of nu.adj) {
+        const nd = du + weight(nu, N.get(v));
+        if (nd < (d.get(v) ?? Infinity)) { d.set(v, nd); prev.set(v, u); heap.push([nd, v]); }
+      }
+    }
+    return { d, prev };
+  }
+  let best = null;
+  for (const a of ends) {
+    const r = dijkstra(a);
+    for (const b of ends) {
+      if (b === a) continue;
+      const dd = r.d.get(b);
+      if (dd !== undefined && (!best || dd > best.len)) best = { a, b, len: dd, prev: r.prev };
+    }
+  }
+  let main = [];
+  if (best) {
+    for (let c = best.b; c !== undefined; c = best.prev.get(c)) main.push(c);
+    main.reverse();
+  } else {
+    main = [...N.keys()];
+  }
+  // 北(川越側, z が大きい側)を右にする
+  if (N.get(main[0]).z > N.get(main[main.length - 1]).z) main.reverse();
+  const onMain = new Set(main);
+
+  // ---- 本線のキロ程(studs)
+  const mainS = [0];
+  for (let i = 1; i < main.length; i++) mainS.push(mainS[i - 1] + dist(N.get(main[i - 1]), N.get(main[i])));
+  main.forEach((id, i) => { const n = N.get(id); n.s = mainS[i]; n.off = 0; });
+  const total = mainS[mainS.length - 1] || 1;
+
+  // ---- 本線以外のノードを本線へ投影(キロ程と横のずれ)
+  const segs = [];
+  for (let i = 1; i < main.length; i++) {
+    const a = N.get(main[i - 1]), b = N.get(main[i]);
+    segs.push({ ax: a.x, az: a.z, dx: b.x - a.x, dz: b.z - a.z, s0: mainS[i - 1], len: mainS[i] - mainS[i - 1] });
+  }
+  for (const n of N.values()) {
+    if (onMain.has(n.id)) continue;
+    let bd = Infinity, bs = 0, bo = 0;
+    for (const g of segs) {
+      const L2 = g.dx * g.dx + g.dz * g.dz || 1;
+      let t = ((n.x - g.ax) * g.dx + (n.z - g.az) * g.dz) / L2;
+      t = Math.max(0, Math.min(1, t));
+      const px = g.ax + g.dx * t, pz = g.az + g.dz * t;
+      const d2 = (n.x - px) ** 2 + (n.z - pz) ** 2;
+      if (d2 < bd) {
+        bd = d2;
+        bs = g.s0 + g.len * t;
+        const cross = g.dx * (n.z - g.az) - g.dz * (n.x - g.ax);
+        bo = Math.sign(cross) * Math.sqrt(d2);
+      }
+    }
+    n.s = bs; n.off = bo;
+  }
+
+  // ---- 線を「分かれ目から分かれ目まで」の区切り(チェーン)に分け、チェーンごとに段を決める
+  const isJunction = (n) => n.adj.size !== 2;
+  const chainOf = new Map();
+  const chains = [];
+  for (const start of N.values()) {
+    if (chainOf.has(start.id) || isJunction(start)) continue;
+    // 両側へ伸ばす
+    const ids = [start.id];
+    chainOf.set(start.id, chains.length);
+    const ends2 = [];
+    for (const first of start.adj) {
+      let prevId = start.id, cur = first;
+      const part = [];
+      while (cur && !chainOf.has(cur) && !isJunction(N.get(cur))) {
+        part.push(cur);
+        chainOf.set(cur, chains.length);
+        const nx = [...N.get(cur).adj].find((v) => v !== prevId);
+        prevId = cur; cur = nx;
+      }
+      ends2.push(cur && isJunction(N.get(cur)) ? cur : null);
+      if (ends2.length === 1) ids.unshift(...part.reverse()); else ids.push(...part);
+    }
+    chains.push({ ids, ends: ends2, main: ids.some((i) => onMain.has(i)) });
+  }
+  // 分かれ目のノード同士が直接つながっている所は、長さ 0 のチェーンとして扱う
+  for (const n of N.values()) {
+    if (!isJunction(n)) continue;
+    for (const v of n.adj) {
+      if (isJunction(N.get(v)) && n.id < v) chains.push({ ids: [], ends: [n.id, v], main: onMain.has(n.id) && onMain.has(v) });
+    }
+  }
+  for (const c of chains) {
+    const ss = c.ids.map((i) => N.get(i).s);
+    c.s0 = ss.length ? Math.min(...ss) : 0; c.s1 = ss.length ? Math.max(...ss) : 0;
+    const offs = c.ids.map((i) => N.get(i).off).sort((a, b) => a - b);
+    c.med = offs.length ? offs[Math.floor(offs.length / 2)] : 0;
+    if (c.main) { c.lane = 0; continue; }
+    const bothJ = c.ends.length === 2 && c.ends[0] && c.ends[1];
+    // 本線とほぼ同じ所を通る短い線(停車位置の重ねノードなど)は本線と同じ段
+    if (bothJ && Math.max(...offs.map(Math.abs)) < LANE_STUDS * 0.4 && c.s1 - c.s0 < 300) { c.lane = 0; c.overlay = true; continue; }
+    // 分岐と分岐の間の短い渡り線は、両端の段を斜めに結ぶ
+    if (bothJ && c.s1 - c.s0 < 120) { c.connector = true; continue; }
+  }
+  // 段は本線から近い順に詰めて割り当てる(本線の側ごとに、重なる線の外側へ)
+  const placed = [];
+  const order = chains.filter((c) => !c.main && !c.overlay && !c.connector && c.ids.length).sort((a, b) => Math.abs(a.med) - Math.abs(b.med));
+  for (const c of order) {
+    const side = c.med >= 0 ? 1 : -1;
+    let lane = 1;
+    for (const p of placed) {
+      if (p.side === side && p.s0 < c.s1 + 40 && c.s0 < p.s1 + 40) lane = Math.max(lane, Math.abs(p.lane) + 1);
+    }
+    c.lane = side * Math.min(5, lane);
+    c.side = side;
+    placed.push(c);
+  }
+  for (const n of N.values()) {
+    if (!chainOf.has(n.id)) continue;
+    const c = chains[chainOf.get(n.id)];
+    if (c.connector) continue;
+    n.lane = c.lane;
+    if (!c.overlay) n.chain = chainOf.get(n.id);
+  }
+  for (const n of N.values()) {
+    if (n.lane !== undefined || (chainOf.has(n.id) && chains[chainOf.get(n.id)].connector)) continue;
+    if (onMain.has(n.id)) { n.lane = 0; continue; }
+    const ls = [...n.adj].map((v) => N.get(v).lane).filter((l) => l !== undefined);
+    n.lane = ls.length ? ls.sort((a, b) => Math.abs(a) - Math.abs(b))[0] : 0;
+  }
+  for (const c of chains) {
+    if (!c.connector) continue;
+    const A = N.get(c.ends[0]), B = N.get(c.ends[1]);
+    for (const id of c.ids) {
+      const n = N.get(id);
+      const t = Math.abs(B.s - A.s) > 1 ? (n.s - A.s) / (B.s - A.s) : 0.5;
+      n.lane = (A.lane ?? 0) + ((B.lane ?? 0) - (A.lane ?? 0)) * Math.max(0, Math.min(1, t));
+    }
+  }
+
+  // ---- 駅(停車位置のノードを近いものどうしでまとめ、近くの場内・出発信号の名前を付ける)
+  const stopNodes = [...N.values()].filter((n) => n.stop).sort((a, b) => a.s - b.s);
+  const stations = [];
+  for (const n of stopNodes) {
+    const last = stations[stations.length - 1];
+    if (last && n.s - last.s1 < 1500) { last.s1 = Math.max(last.s1, n.s); last.s0 = Math.min(last.s0, n.s); last.nodes.push(n.id); }
+    else stations.push({ s0: n.s, s1: n.s, nodes: [n.id] });
+  }
+  const sigs = (map.signals || []).filter((s) => N.has(s[1])).map((s) => ({ key: s[0], node: s[1], dir: s[2], name: s[3], s: N.get(s[1]).s }));
+  for (const st of stations) {
+    const c = (st.s0 + st.s1) / 2;
+    let bestName = null, bestD = Infinity;
+    for (const sg of sigs) {
+      if (sg.name.includes("~") || sg.name.includes("入換") || /灯式/.test(sg.name)) continue;
+      const d = Math.abs(sg.s - c);
+      if (d < bestD) { bestD = d; bestName = sg.name.replace(/[0-9０-９]+$/, ""); }
+    }
+    st.name = bestD < 3000 ? bestName : "駅";
+    st.center = c;
+  }
+
+  // ---- 横方向の縮め方: 駅・分岐のまわりはそのまま、何も無い駅間は縮める
+  const marks = [];
+  for (const n of N.values()) if (n.lane !== 0 || n.branch || n.stop) marks.push(n.s);
+  for (const sg of sigs) marks.push(sg.s);
+  marks.sort((a, b) => a - b);
+  const PAD = 260;
+  const busy = [];
+  for (const m of marks) {
+    const last = busy[busy.length - 1];
+    if (last && m - PAD <= last[1]) last[1] = Math.max(last[1], m + PAD);
+    else busy.push([m - PAD, m + PAD]);
+  }
+  const SQUEEZE = 0.07;
+  const knots = [[0, 0]];
+  let cur = 0, acc = 0;
+  for (const [a0, b0] of busy) {
+    const a = Math.max(0, a0), b = Math.min(total, b0);
+    if (a > cur) { acc += (a - cur) * SQUEEZE; knots.push([a, acc]); cur = a; }
+    if (b > cur) { acc += b - cur; knots.push([b, acc]); cur = b; }
+  }
+  if (total > cur) { acc += (total - cur) * SQUEEZE; knots.push([total, acc]); }
+  const width = acc || 1;
+  const sx = (s) => {
+    if (s <= 0) return 0;
+    for (let i = 1; i < knots.length; i++) {
+      if (s <= knots[i][0]) {
+        const [s0, x0] = knots[i - 1], [s1, x1] = knots[i];
+        return x0 + ((s - s0) / ((s1 - s0) || 1)) * (x1 - x0);
+      }
+    }
+    return width;
+  };
+  for (const n of N.values()) n.u = sx(n.s); // 0..width
+  // チェーンの端(分かれ目)の位置と段。描くときに、分かれ目のそばを斜めの線にするのに使う
+  for (const c of chains) c.endInfo = c.ends.filter(Boolean).map((id) => ({ u: N.get(id).u, lane: N.get(id).lane }));
+
+  // ---- 区間(軌道回路): 信号と分岐で区切る
+  const sigNodes = new Set(sigs.map((s) => s.node));
+  const parent = new Map();
+  const find = (a) => { while (parent.get(a) !== a) { parent.set(a, parent.get(parent.get(a))); a = parent.get(a); } return a; };
+  const edges = [];
+  for (const n of N.values()) for (const v of n.adj) if (n.id < v) { const k = n.id + "|" + v; parent.set(k, k); edges.push({ key: k, a: n.id, b: v }); }
+  const byNode = new Map();
+  for (const e of edges) for (const x of [e.a, e.b]) { if (!byNode.has(x)) byNode.set(x, []); byNode.get(x).push(e.key); }
+  for (const [nid, ks] of byNode) {
+    const n = N.get(nid);
+    if (sigNodes.has(nid) || n.adj.size > 2 || n.branch) continue; // 区切り
+    for (let i = 1; i < ks.length; i++) parent.set(find(ks[i]), find(ks[0]));
+  }
+  for (const e of edges) e.section = find(e.key);
+  const sectionNodes = new Map();
+  for (const e of edges) {
+    if (!sectionNodes.has(e.section)) sectionNodes.set(e.section, new Set());
+    sectionNodes.get(e.section).add(e.a); sectionNodes.get(e.section).add(e.b);
+  }
+
+  // ---- 分岐(分岐器ごとに、根元・直進側・分かれる側)
+  const branches = new Map();
+  for (const n of N.values()) {
+    if (!n.branch) continue;
+    if (!branches.has(n.branch)) branches.set(n.branch, { name: n.branch });
+    branches.get(n.branch)[n.role || "x"] = n.id;
+  }
+  for (const b of branches.values()) {
+    const stem = b.stem && N.get(b.stem);
+    if (!stem) continue;
+    // 根元から直進/分岐それぞれへの最初の辺
+    const sKey = stem.nextS ? [stem.nextS, stem.nextC] : [stem.prevS, stem.prevC];
+    b.legS = sKey[0]; b.legC = sKey[1];
+    b.u = stem.u; b.lane = stem.lane;
+  }
+
+  let minLane = 0, maxLane = 0;
+  for (const n of N.values()) { minLane = Math.min(minLane, n.lane); maxLane = Math.max(maxLane, n.lane); }
+  return { minLane, maxLane, N, main, onMain, chains, edges, sectionNodes, stations, signals: sigs, branches, width, total, sx };
+}
+
+// 列車の先頭ノード(進む向きに、もう自分の在線が無いノード)
+export function headNode(L, nodes, dir) {
+  const set = new Set(nodes);
+  let best = null;
+  for (const id of nodes) {
+    const n = L.N.get(id);
+    if (!n) continue;
+    const fwd = dir > 0 ? [n.next, n.nextS, n.nextC] : [n.prev, n.prevS, n.prevC];
+    const ahead = fwd.filter((v) => v && L.N.has(v));
+    if (ahead.length && ahead.every((v) => !set.has(v))) {
+      // 候補が複数なら、本線に近い方
+      if (!best || Math.abs(n.lane) < Math.abs(best.lane)) best = n;
+    }
+  }
+  if (!best) {
+    // 見つからなければ、キロ程の端
+    let ext = null;
+    for (const id of nodes) { const n = L.N.get(id); if (n && (!ext || (dir > 0) === (n.s > ext.s))) ext = n; }
+    best = ext;
+  }
+  return best;
+}
