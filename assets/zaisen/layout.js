@@ -79,8 +79,8 @@ export function buildLayout(map) {
   } else {
     main = [...N.keys()];
   }
-  // 北(川越側, z が大きい側)を右にする
-  if (N.get(main[0]).z > N.get(main[main.length - 1]).z) main.reverse();
+  // 川越側(z が大きい側)を左、指扇側を右にする
+  if (N.get(main[0]).z < N.get(main[main.length - 1]).z) main.reverse();
   const onMain = new Set(main);
 
   // ---- 本線のキロ程(studs)
