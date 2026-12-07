@@ -1,5 +1,5 @@
-import { RELAY_URL } from "./config.js";
-import { buildLayout, headNode } from "./layout.js";
+import { RELAY_URL } from "./config.js?v=2";
+import { buildLayout, headNode, signalAhead } from "./layout.js?v=2";
 
 const STATE_INTERVAL = 5000;
 const SERVERS_INTERVAL = 8000;
@@ -231,6 +231,14 @@ const ASPECTS = {
   1: ["g"], 2: ["y", "g"], 3: ["y"], 4: ["y", "y"], 5: ["r"],
 };
 const ASPECT_NAME = { 1: "進行", 2: "減速", 3: "注意", 4: "警戒", 5: "停止" };
+// ATS-P の制限速度(ゲームの ATSP の設定と同じ)
+const ASPECT_LIMIT = { 2: 65, 3: 55, 4: 25 };
+function signalText(sg, a) {
+  if (!a) return "不明";
+  if (sg.shunt) return a >= 5 ? "停止" : "進行";
+  const lim = ASPECT_LIMIT[a];
+  return ASPECT_NAME[a] + (lim ? `(${lim} km/h)` : "");
+}
 const LAMP = { g: "#27e06e", y: "#ffc21a", r: "#ff3434", off: "#3b4340" };
 function typeClass(t) {
   if (/快速/.test(t)) return "t-rapid";
@@ -279,8 +287,7 @@ function render() {
   for (const b of L.branches.values()) {
     if (!b.stem) continue;
     const s = bstate.get(b.name);
-    const off = s && s.crossed ? b.legS : b.legC;
-    if (off) dimEdges.add(b.stem < off ? b.stem + "|" + off : off + "|" + b.stem);
+    for (const key of (s && s.crossed ? b.pathS : b.pathC) || []) dimEdges.add(key);
   }
 
   const root = sv("g");
@@ -289,11 +296,11 @@ function render() {
   for (const s of L.stations) {
     const x0 = X(L.sx(s.s0 - 350)), x1 = X(L.sx(s.s1 + 350));
     if (x1 < -50 || x0 > W + 50) continue;
-    gSt.append(sv("rect", { x: x0, y: 34, width: Math.max(2, x1 - x0), height: H - 52, fill: "#ffffff", "fill-opacity": "0.035", stroke: "#ffffff", "stroke-opacity": "0.06" }));
+    gSt.append(sv("rect", { x: x0, y: 34, width: Math.max(2, x1 - x0), height: H - 52, fill: "#ffffff", "fill-opacity": "0.03" }));
     const cx = X(L.sx(s.center));
     const label = s.name;
     const w = Math.max(56, label.length * 15 + 22);
-    gSt.append(sv("rect", { x: cx - w / 2, y: 10, width: w, height: 22, rx: 2, fill: "#0f3d31", stroke: "#3f8f75", "stroke-width": 1 }));
+    gSt.append(sv("rect", { x: cx - w / 2, y: 10, width: w, height: 22, fill: "#00775a" }));
     gSt.append(sv("text", { x: cx, y: 26, "text-anchor": "middle", fill: "#ffffff", "font-size": 13, "font-weight": 700, "letter-spacing": "0.12em" }, label));
   }
   root.append(gSt);
@@ -312,12 +319,11 @@ function render() {
     else cls = "track";
     add(cls, e.a, e.b);
   }
-  const gTr = sv("g", { "stroke-linecap": "round", fill: "none" });
+  const gTr = sv("g", { "stroke-linecap": "butt", fill: "none" });
   const trackW = Math.max(2.5, Math.min(5, 2 + k * 6));
   if (paths.has("dim")) gTr.append(sv("path", { d: paths.get("dim"), stroke: "#2f3633", "stroke-width": trackW }));
   if (paths.has("track")) gTr.append(sv("path", { d: paths.get("track"), stroke: "#c7cfca", "stroke-width": trackW }));
   if (paths.has("occ")) {
-    gTr.append(sv("path", { d: paths.get("occ"), stroke: "#ff3b2f", "stroke-width": trackW + 5, "stroke-opacity": 0.18 }));
     gTr.append(sv("path", { d: paths.get("occ"), stroke: "#ff3b2f", "stroke-width": trackW + 0.5 }));
   }
   root.append(gTr);
@@ -363,6 +369,7 @@ function render() {
   // 信号機
   const aspects = new Map(st.signals.map((s) => [s[0], s[1]]));
   const gSig = sv("g");
+  const showName = k > 0.3;
   for (const s of L.signals) {
     const n = L.N.get(s.node);
     if (!visible(n.u)) continue;
@@ -372,23 +379,35 @@ function render() {
     const [x, y] = P(s.node);
     const side = right ? -1 : 1; // 左側通行: 右へ進む列車の信号は上、左へ進む列車の信号は下
     const a = aspects.get(s.key) || 0;
-    const lamps = ASPECTS[a] || ["off"];
     const r = Math.max(2.6, Math.min(4.2, 2.4 + k * 5));
     const yy = y + side * (r + 9);
-    const back = right ? -1 : 1; // 灯器は進行方向の手前側へ並べる
     const g = sv("g");
     g.append(sv("line", { x1: x, y1: y + side * 3, x2: x, y2: yy, stroke: "#7c8883", "stroke-width": 1.2 }));
-    const len = lamps.length * (2 * r + 1.5) + 2;
-    const bx0 = right ? x - len : x;
-    g.append(sv("rect", { x: bx0, y: yy - r - 1.5, width: len, height: 2 * r + 3, rx: r + 1.5, fill: "#000", stroke: "#4a5450", "stroke-width": 0.8 }));
-    lamps.forEach((c, i) => {
-      const cx = right ? x - 1 - r - i * (2 * r + 1.5) : x + 1 + r + i * (2 * r + 1.5);
-      const col = LAMP[c];
-      if (c !== "off") g.append(sv("circle", { cx, cy: yy, r: r + 2.5, fill: col, "fill-opacity": 0.22 }));
-      g.append(sv("circle", { cx, cy: yy, r, fill: col }));
-    });
-    void back;
-    g.append(sv("title", null, `${s.name}(${ASPECT_NAME[a] || "不明"})`));
+    if (s.shunt) {
+      // 入換信号機: 白い灯 2 つ。停止は横に並び、進行は斜め(45 度)に並ぶ
+      const go = a > 0 && a < 5;
+      const dx = right ? -1 : 1;
+      const w = 4 * r + 4;
+      const bx0 = right ? x - w : x;
+      g.append(sv("rect", { x: bx0, y: yy - 2 * r - 2, width: w, height: 4 * r + 4, fill: "#000", stroke: "#4a5450", "stroke-width": 0.8 }));
+      const p0 = [x + dx * (r + 2), yy + r];
+      const p1 = go ? [x + dx * (3 * r + 2), yy - r] : [x + dx * (3 * r + 2), yy + r];
+      for (const [cx, cy] of [p0, p1]) g.append(sv("circle", { cx, cy, r: r * 0.85, fill: a ? "#f2f4f3" : "#3b4340" }));
+    } else {
+      const lamps = ASPECTS[a] || ["off"];
+      const len = lamps.length * (2 * r + 1.5) + 2;
+      const bx0 = right ? x - len : x;
+      g.append(sv("rect", { x: bx0, y: yy - r - 1.5, width: len, height: 2 * r + 3, fill: "#000", stroke: "#4a5450", "stroke-width": 0.8 }));
+      lamps.forEach((c, i) => {
+        const cx = right ? x - 1 - r - i * (2 * r + 1.5) : x + 1 + r + i * (2 * r + 1.5);
+        g.append(sv("circle", { cx, cy: yy, r, fill: LAMP[c] }));
+      });
+    }
+    if (showName) {
+      // 名前は灯器の外側(線路から遠い側)に、灯器と同じ向きへ寄せて書く
+      g.append(sv("text", { x: right ? x - 1 : x + 1, y: yy + side * (2 * r + 6) + (side > 0 ? 3 : 0), "text-anchor": right ? "end" : "start", fill: "#8c9893", "font-size": 9.5 }, s.name.replace(/^.*:/, "")));
+    }
+    g.append(sv("title", null, `${s.name}:${signalText(s, a)}`));
     gSig.append(g);
   }
   root.append(gSig);
@@ -445,11 +464,40 @@ function render() {
 
 // ---------- 列車の詳細(ポップアップ)
 const tip = $("tip");
+function notchText(n) {
+  if (n <= -9) return "非常";
+  if (n < 0) return "B" + (-n);
+  if (n > 0) return "P" + n;
+  return "切";
+}
+function doorText(t) {
+  if (t.doorL && t.doorR) return "両側開";
+  if (t.doorL) return "左開";
+  if (t.doorR) return "右開";
+  return "閉";
+}
+function crewText(t) {
+  if (t.npc || t.auto) return "自動運転";
+  return t.driver ? "運転中" : "無人";
+}
 function trainState(t) {
-  if (t.npc) return t.speed > 0 ? "自動運転・走行中" : "自動運転・停車中";
-  if (!t.driver) return "運転士なし";
-  if (t.speed > 0) return "走行中";
-  return t.door ? "停車中(ドア開)" : "停車中";
+  const moving = t.speed > 0;
+  if (moving) return "走行中";
+  if (t.notch <= -9) return "停車(非常)";
+  if (t.doorL || t.doorR) return "停車(ドア" + doorText(t) + ")";
+  return "停車中";
+}
+function crossedFn() {
+  const m = new Map((V.state?.branches || []).map((b) => [b[0], !!b[1]]));
+  return (name) => !!(name && m.get(name));
+}
+function aheadText(t) {
+  const L = V.layout;
+  if (!L) return null;
+  const r = signalAhead(L, t, crossedFn());
+  if (!r) return null;
+  const a = new Map((V.state?.signals || []).map((s) => [s[0], s[1]])).get(r.sg.key) || 0;
+  return { name: r.sg.name, aspect: a, text: signalText(r.sg, a), dist: Math.round(r.dist) };
 }
 function whereIs(t) {
   const L = V.layout;
@@ -470,15 +518,28 @@ function whereIs(t) {
 function showTip(ev, t) {
   tip.replaceChildren();
   const line1 = el("div"); line1.append(el("b", null, t.no), document.createTextNode(`  ${t.type || ""} ${t.dest ? t.dest + "行" : ""}`));
-  tip.append(line1, el("div", null, whereIs(t)), el("div", null, `速度 ${t.speed} km/h ・ ${trainState(t)}`));
+  const rows = [
+    ["位置", whereIs(t)],
+    ["車両", [t.model, t.cars ? t.cars + "両" : ""].filter(Boolean).join(" ") || "-"],
+    ["速度", `${t.speed} km/h` + (t.max ? `(最高 ${t.max})` : "")],
+    ["ノッチ", notchText(t.notch)],
+    ["ドア", doorText(t)],
+    ["運転", crewText(t)],
+  ];
+  const ah = aheadText(t);
+  if (ah) rows.push(["前方の信号", `${ah.name} ${ah.text}・${ah.dist} m 先`]);
+  tip.append(line1);
+  const dl = el("dl");
+  for (const [k, v] of rows) dl.append(el("dt", null, k), el("dd", null, v));
+  tip.append(dl);
   tip.hidden = false;
   moveTip(ev);
 }
 function moveTip(ev) {
   const r = panel.getBoundingClientRect();
   let x = ev.clientX - r.left + 14, y = ev.clientY - r.top + 14;
-  if (x + 200 > r.width) x -= 220;
-  if (y + 80 > r.height) y -= 100;
+  if (x + 240 > r.width) x -= 260;
+  if (y + 170 > r.height) y -= 180;
   tip.style.left = x + "px"; tip.style.top = y + "px";
 }
 function hideTip() { tip.hidden = true; }
@@ -495,13 +556,23 @@ function renderTable() {
   for (const t of trains) {
     const tr = el("tr");
     const td = (child, cls) => { const c = el("td", cls ? { class: cls } : null); if (typeof child === "string") c.textContent = child; else c.append(child); return c; };
+    const ah = aheadText(t);
+    const sig = el("span", { class: "sig" });
+    if (ah) {
+      sig.append(el("i", { class: "sig-lamp a" + ah.aspect }), document.createTextNode(`${ah.name} ${ah.text}`));
+      sig.append(el("small", null, ` ${ah.dist} m`));
+    } else sig.textContent = "-";
+    const car = [t.model, t.cars ? t.cars + "両" : ""].filter(Boolean).join(" ") || "-";
     tr.append(
       td(el("span", { class: "lban" }, t.no)),
       td(el("span", { class: "type " + typeClass(t.type) }, t.type || "-")),
       td(t.dest || "-"),
       td(L ? whereIs(t) : "-"),
       td(t.speed + " km/h", "num"),
-      td(el("span", { class: "state" + (t.speed > 0 ? " run" : "") }, trainState(t))),
+      td(el("span", { class: "notch" + (t.notch <= -9 ? " eb" : t.notch < 0 ? " b" : t.notch > 0 ? " p" : "") }, notchText(t.notch))),
+      td(sig),
+      td(el("span", { class: "state" + (t.speed > 0 ? " run" : "") }, trainState(t) + "・" + crewText(t))),
+      td(car, "car"),
     );
     tr.addEventListener("click", () => {
       const head = headNode(L, t.nodes, t.dir);

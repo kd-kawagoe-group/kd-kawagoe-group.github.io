@@ -1,104 +1,119 @@
-/* 在線表示ページ(zaisen.html)専用。ほかのページに影響しないよう .zs の中だけに効かせる */
+/* 在線表示ページ(zaisen.html)専用。ほかのページに影響しないよう .zs の中だけに効かせる
+   方針: 角丸・グラデーション・影・光の効果は使わない。区切りは枠で囲まず、余白と線で付ける */
 .zs{
-  --panel:#05080b; --panel-edge:#26303d;
+  --panel:#0b0e11; --panel-line:#2a3038;
   --track:#c7cfca; --track-dim:#343c45; --occ:#ff3b2f;
-  --g:#27e06e; --y:#ffc21a; --r:#ff3434; --amber:#ffb21e;
+  --g:#27c86a; --y:#f2b81a; --r:#e83a32; --amber:#ffb21e;
   --mono:"SF Mono",ui-monospace,Menlo,Consolas,"Roboto Mono",monospace;
 }
 .zs .section{max-width:1280px}
 .zs [hidden]{display:none !important}
 .zs-lead{margin:0 0 18px;font-size:15px}
 .zs-muted{color:var(--muted)}
-.zs-note{margin:18px 0 0;font-size:12px;color:var(--muted)}
+.zs-note{margin:20px 0 0;font-size:12px;color:var(--muted)}
 
-.zs-btn{font:inherit;font-size:14px;font-weight:700;padding:7px 18px;border-radius:999px;cursor:pointer;border:1px solid var(--green);background:var(--green);color:#fff;transition:filter .15s,border-color .15s}
-.zs-btn:hover{filter:brightness(1.12)}
-.zs-btn.ghost{background:#fff;color:var(--text);border-color:#bbb;font-weight:700}
-.zs-btn.ghost:hover{border-color:var(--green);color:var(--green);filter:none}
-.zs-btn:focus-visible,.zs .seg button:focus-visible,.zs .server-card:focus-visible{outline:3px solid #7fc3ad;outline-offset:2px}
+.zs-btn{font:inherit;font-size:14px;font-weight:700;padding:6px 16px;border-radius:2px;cursor:pointer;border:1px solid var(--green);background:var(--green);color:#fff}
+.zs-btn:hover{background:#00664d}
+.zs-btn.ghost{background:transparent;color:var(--text);border-color:#999}
+.zs-btn.ghost:hover{border-color:var(--green);color:var(--green);background:transparent}
+.zs-btn:focus-visible,.zs .seg button:focus-visible,.zs .server-card:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 
-/* ---- サーバー一覧 */
-.zs-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #999;padding-bottom:12px;margin-bottom:18px;font-size:13px}
-.zs .server-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
-.zs .server-card{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;width:100%;padding:16px 18px;text-align:left;font:inherit;color:inherit;background:#fff;border:1px solid #888;border-radius:6px;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s}
-.zs .server-card:hover{border-color:var(--green);box-shadow:0 4px 14px rgba(0,119,90,.14);transform:translateY(-1px)}
-.zs .server-lamp{width:11px;height:11px;border-radius:50%;background:#38d96b;box-shadow:0 0 0 4px rgba(56,217,107,.18)}
-.zs .server-lamp.stale{background:#e0a400;box-shadow:0 0 0 4px rgba(224,164,0,.18)}
+/* ---- サーバー一覧(カードにせず、線で区切った一覧) */
+.zs-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:10px;font-size:13px}
+.zs .server-list{list-style:none;padding:0;margin:0;border-top:1px solid #999}
+.zs .server-list li{border-bottom:1px solid #ddd}
+.zs .server-card{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px;width:100%;padding:16px 4px;text-align:left;font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.zs .server-card:hover{background:#f4f7f6}
+.zs .server-card:hover .server-go{text-decoration:underline}
+.zs .server-lamp{width:9px;height:9px;border-radius:50%;background:#2fae5f}
+.zs .server-lamp.stale{background:#d39a00}
 .zs .server-name{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
-.zs .server-sub{font-size:13px;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap}
+.zs .server-sub{font-size:13px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap}
 .zs .server-sub b{color:var(--text);font-variant-numeric:tabular-nums}
 .zs .server-go{color:var(--green);font-weight:700;font-size:14px;white-space:nowrap}
-.zs .chip{font-size:10px;font-weight:700;color:#fff;background:var(--tag-event);padding:1px 8px;border-radius:2px;letter-spacing:.05em}
-.zs-empty{text-align:center;color:var(--muted);padding:48px 16px;border:1px dashed #bbb;border-radius:6px;margin:0}
-.zs-empty.small{padding:20px;border:0}
+.zs .chip{font-size:10px;font-weight:700;color:#fff;background:var(--tag-event);padding:0 6px;letter-spacing:.05em}
+.zs-empty{color:var(--muted);padding:28px 4px;margin:0;border-top:1px solid #999;border-bottom:1px solid #ddd}
+.zs-empty.small{padding:16px 4px;border-top:0}
 
 .zs .key-form{display:flex;gap:10px;max-width:420px}
-.zs .key-form input{flex:1;font:inherit;padding:8px 12px;border:1px solid #aaa;border-radius:4px}
+.zs .key-form input{flex:1;font:inherit;padding:7px 10px;border:1px solid #999;border-radius:2px}
 
 /* ---- 閲覧 */
 .zs .view-head{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:18px;margin-bottom:14px}
 .zs .view-title{display:flex;align-items:center;gap:10px}
 .zs .view-title h3{font-size:22px;margin:0}
-.zs .view-meta{display:flex;align-items:center;gap:22px}
+.zs .view-meta{display:flex;align-items:center;gap:24px}
 .zs .clock{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
 .zs .clock-label{font-size:10px;color:var(--green);font-weight:700;letter-spacing:.08em}
 .zs #clock{font-family:var(--mono);font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--navy)}
 .zs .recv{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
-.zs .dot{width:9px;height:9px;border-radius:50%;background:#aab3ae}
-.zs .dot.ok{background:#38d96b}
-.zs .dot.bad{background:#e0453a}
-.zs .dot.blink{animation:zsBlink .5s ease-out 1}
-@keyframes zsBlink{from{box-shadow:0 0 0 6px rgba(56,217,107,.35)}to{box-shadow:0 0 0 0 rgba(56,217,107,0)}}
+.zs .dot{width:8px;height:8px;border-radius:50%;background:#aab3ae}
+.zs .dot.ok{background:#2fae5f}
+.zs .dot.bad{background:#d8392f}
+.zs .dot.blink{animation:zsBlink .6s ease-out 1}
+@keyframes zsBlink{from{opacity:.25}to{opacity:1}}
 
-/* 運行表示盤:サイトの紺を枠にした暗い盤面 */
-.zs .panel-wrap{background:var(--navy);border-radius:8px;padding:10px;box-shadow:0 10px 28px rgba(26,37,64,.25)}
-.zs .panel-bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;padding:2px 2px 10px}
-.zs .seg{display:inline-flex;flex-wrap:wrap;background:#121b2e;border:1px solid #2e3b57;border-radius:999px;padding:3px;gap:2px}
-.zs .seg span{display:inline-flex;gap:2px}
-.zs .seg button{font:inherit;font-size:13px;font-weight:700;color:#b8c3d6;background:transparent;border:0;border-radius:999px;padding:4px 14px;cursor:pointer;min-width:34px}
-.zs .seg button:hover{color:#fff;background:#24304a}
-.zs .seg button.on{color:#fff;background:var(--green)}
+/* 運行表示盤: 単色の暗い盤面。外枠は細い線だけ */
+.zs .panel-wrap{background:var(--panel);border:1px solid var(--panel-line)}
+.zs .panel-bar{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:space-between;padding:8px 10px;border-bottom:1px solid var(--panel-line)}
+.zs .seg{display:inline-flex;flex-wrap:wrap;gap:0}
+.zs .seg span{display:inline-flex}
+.zs .seg button{font:inherit;font-size:13px;font-weight:700;color:#98a3ae;background:transparent;border:0;border-bottom:2px solid transparent;padding:4px 10px;cursor:pointer;min-width:30px}
+.zs .seg button:hover{color:#fff}
+.zs .seg button.on{color:#fff;border-bottom-color:var(--green)}
 
-.zs .panel{position:relative;height:430px;overflow:hidden;border-radius:4px;
-  background:linear-gradient(rgba(255,255,255,.018) 1px,transparent 1px) 0 0/100% 24px,radial-gradient(ellipse at 50% 0%,#0c1218 0%,var(--panel) 70%);
-  border:1px solid var(--panel-edge);cursor:grab;touch-action:none;user-select:none}
+.zs .panel{position:relative;height:430px;overflow:hidden;background:var(--panel);cursor:grab;touch-action:none;user-select:none}
 .zs .panel.drag{cursor:grabbing}
 .zs #board{width:100%;height:100%;display:block}
 
-.zs .tip{position:absolute;pointer-events:none;z-index:2;min-width:170px;background:rgba(16,22,34,.96);color:#e6ecf5;border:1px solid #3a4560;border-radius:6px;padding:8px 10px;font-size:12px;line-height:1.5;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.zs .tip{position:absolute;pointer-events:none;z-index:2;min-width:220px;background:#11161b;color:#e6ecf5;border:1px solid #3a4452;padding:8px 10px;font-size:12px;line-height:1.5}
 .zs .tip b{font-family:var(--mono);color:var(--amber);font-size:14px}
+.zs .tip dl{display:grid;grid-template-columns:max-content 1fr;gap:1px 12px;margin:6px 0 0;padding-top:6px;border-top:1px solid #2a3038}
+.zs .tip dt{color:#8d98a5}
+.zs .tip dd{margin:0}
 
-.zs .legend{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:10px 6px 2px;font-size:12px;color:#b8c3d6}
+.zs .legend{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:8px 10px;font-size:12px;color:#aab4be;border-top:1px solid var(--panel-line)}
 .zs .legend>span{display:inline-flex;align-items:center;gap:6px}
-.zs .legend .hint{color:#7d8aa3;margin-left:auto}
-.zs .lg{display:inline-block;width:22px;height:4px;border-radius:1px}
+.zs .legend .hint{color:#76818d;margin-left:auto}
+.zs .lg{display:inline-block;width:22px;height:4px}
 .zs .lg.track{background:var(--track)}
 .zs .lg.occ{background:var(--occ)}
 .zs .lg.off{background:var(--track-dim)}
-.zs .lamp{display:inline-block;width:9px;height:9px;border-radius:50%}
-.zs .lamp.g{background:var(--g);box-shadow:0 0 6px var(--g)}
-.zs .lamp.y{background:var(--y);box-shadow:0 0 6px var(--y)}
-.zs .lamp.r{background:var(--r);box-shadow:0 0 6px var(--r)}
+.zs .lamp{display:inline-block;width:8px;height:8px;border-radius:50%}
+.zs .lamp.g{background:var(--g)}
+.zs .lamp.y{background:var(--y)}
+.zs .lamp.r{background:var(--r)}
 
 /* ---- 列車の表 */
-.zs .table-wrap{margin-top:26px}
-.zs .table-wrap h3{font-size:17px;margin:0 0 8px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #999;padding-bottom:6px}
-.zs .count{font-size:11px;background:var(--green);color:#fff;border-radius:999px;padding:0 9px;font-variant-numeric:tabular-nums}
+.zs .table-wrap{margin-top:30px}
+.zs .table-wrap h3{font-size:17px;margin:0;display:flex;align-items:center;gap:8px;border-bottom:1px solid #999;padding-bottom:6px}
+.zs .count{font-size:13px;color:var(--green);font-variant-numeric:tabular-nums}
 .zs .table-scroll{overflow-x:auto}
 .zs table.trains{width:100%;border-collapse:collapse;font-size:14px}
 .zs .trains th{text-align:left;font-size:12px;color:var(--muted);font-weight:700;padding:8px 10px;border-bottom:1px solid #ddd;white-space:nowrap}
-.zs .trains td{padding:10px;border-bottom:1px solid #eee;vertical-align:middle}
+.zs .trains td{padding:9px 10px;border-bottom:1px solid #eee;vertical-align:middle;white-space:nowrap}
 .zs .trains tr:last-child td{border-bottom:0}
 .zs .trains tbody tr{cursor:pointer}
-.zs .trains tbody tr:hover td{background:#f2f7f5}
+.zs .trains tbody tr:hover td{background:#f4f7f6}
 .zs .trains .num{text-align:right;font-variant-numeric:tabular-nums}
-.zs .lban{font-family:var(--mono);font-weight:700;font-size:15px;background:#0b0d10;color:var(--amber);padding:2px 8px;border-radius:3px;letter-spacing:.06em}
-.zs .type{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:2px;color:#fff;background:var(--tag-car)}
+.zs .trains .car{color:var(--muted);font-size:13px}
+.zs .lban{font-family:var(--mono);font-weight:700;font-size:15px;background:#0b0e11;color:var(--amber);padding:1px 7px;letter-spacing:.06em}
+.zs .type{display:inline-block;font-size:11px;font-weight:700;padding:0 7px;color:#fff;background:var(--tag-car)}
 .zs .type.t-rapid{background:#d9480f}
 .zs .type.t-local{background:#4a5752}
 .zs .type.t-comm{background:var(--tag-route)}
-.zs .type.t-out{background:#fff;color:#5b6661;border:1px solid #c3cbc7}
-.zs .state{font-size:12px;color:var(--muted)}
+.zs .type.t-out{background:transparent;color:#5b6661;border:1px solid #b8c0bc}
+.zs .notch{font-family:var(--mono);font-weight:700;font-size:13px}
+.zs .notch.p{color:#1864ab}
+.zs .notch.b{color:#b35c00}
+.zs .notch.eb{color:#c92a2a}
+.zs .sig{display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.zs .sig small{color:var(--muted);font-size:12px}
+.zs .sig-lamp{display:inline-block;width:8px;height:8px;border-radius:50%;background:#bbb}
+.zs .sig-lamp.a1{background:var(--g)}
+.zs .sig-lamp.a2,.zs .sig-lamp.a3,.zs .sig-lamp.a4{background:var(--y)}
+.zs .sig-lamp.a5{background:var(--r)}
+.zs .state{font-size:13px;color:var(--muted)}
 .zs .state.run{color:var(--green);font-weight:700}
 
 @media (max-width:800px){
@@ -107,5 +122,4 @@
   .zs .view-meta{justify-content:space-between}
   .zs .panel{height:360px}
   .zs .legend .hint{margin-left:0}
-  .zs .trains th:nth-child(6),.zs .trains td:nth-child(6){display:none}
 }

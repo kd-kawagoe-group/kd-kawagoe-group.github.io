@@ -13,12 +13,30 @@ export function buildLayout(map) {
       adj: new Set(),
     });
   }
-  const link = (a, b) => {
-    if (!a || !b || a === b || !N.has(a) || !N.has(b)) return;
-    N.get(a).adj.add(b);
-    N.get(b).adj.add(a);
-  };
-  for (const n of N.values()) for (const k of ["next", "prev", "nextS", "nextC", "prevS", "prevC"]) link(n.id, n[k]);
+  // つながりは「お互いに相手を指している」リンクだけを使う。
+  // 片方からしか指していないリンクは、停車位置の重ねノードや見た目だけの渡り線の点で、列車はそこを通らない
+  const LINKS = ["next", "prev", "nextS", "nextC", "prevS", "prevC"];
+  const refs = (n, id) => LINKS.some((k) => n[k] === id);
+  for (const n of N.values()) {
+    for (const k of LINKS) {
+      const v = n[k];
+      if (!v || v === n.id || !N.has(v)) continue;
+      if (!refs(N.get(v), n.id)) continue;
+      n.adj.add(v);
+      N.get(v).adj.add(n.id);
+    }
+  }
+  // どこにもつながらない小さな切れ端(数ノード)は描かない
+  {
+    const seen = new Set();
+    for (const n of N.values()) {
+      if (seen.has(n.id)) continue;
+      const comp = [n.id]; seen.add(n.id);
+      for (let i = 0; i < comp.length; i++) for (const v of N.get(comp[i]).adj) if (!seen.has(v)) { seen.add(v); comp.push(v); }
+      if (comp.length < 8) for (const id of comp) N.delete(id);
+    }
+    for (const n of N.values()) for (const v of [...n.adj]) if (!N.has(v)) n.adj.delete(v);
+  }
 
   const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -183,7 +201,18 @@ export function buildLayout(map) {
     if (last && n.s - last.s1 < 1500) { last.s1 = Math.max(last.s1, n.s); last.s0 = Math.min(last.s0, n.s); last.nodes.push(n.id); }
     else stations.push({ s0: n.s, s1: n.s, nodes: [n.id] });
   }
-  const sigs = (map.signals || []).filter((s) => N.has(s[1])).map((s) => ({ key: s[0], node: s[1], dir: s[2], name: s[3], s: N.get(s[1]).s }));
+  // 信号: 同じ場所・同じ向きに2つ登録されているもの(「2灯式」などの付属の灯器)は1つにまとめる
+  const sigByPos = new Map();
+  for (const r of map.signals || []) {
+    if (!N.has(r[1])) continue;
+    const sg = { key: r[0], node: r[1], dir: r[2], name: r[3], s: N.get(r[1]).s, shunt: /入換/.test(r[3]), alias: [] };
+    const k = sg.node + "|" + sg.dir;
+    const prev = sigByPos.get(k);
+    if (!prev) { sigByPos.set(k, sg); continue; }
+    const weak = (x) => /灯式$/.test(x.name) || !x.name;
+    if (weak(prev) && !weak(sg)) { sg.alias = [...prev.alias, prev.key]; sigByPos.set(k, sg); } else prev.alias.push(sg.key);
+  }
+  const sigs = [...sigByPos.values()];
   for (const st of stations) {
     const c = (st.s0 + st.s1) / 2;
     let bestName = null, bestD = Infinity;
@@ -252,25 +281,31 @@ export function buildLayout(map) {
     sectionNodes.get(e.section).add(e.a); sectionNodes.get(e.section).add(e.b);
   }
 
-  // ---- 分岐(分岐器ごとに、根元・直進側・分かれる側)
+  // ---- 分岐: 根元(stem)ノードごとに 1 つ。渡り線は同じ名前の分岐器が両端に 2 つあるので、名前ではなく根元で分ける
   const branches = new Map();
   for (const n of N.values()) {
-    if (!n.branch) continue;
-    if (!branches.has(n.branch)) branches.set(n.branch, { name: n.branch });
-    branches.get(n.branch)[n.role || "x"] = n.id;
+    if (!n.branch || n.role !== "stem") continue;
+    const sKey = n.nextS || n.nextC ? [n.nextS, n.nextC] : [n.prevS, n.prevC];
+    // 根元から各側へ、分岐器の長さぶん(約 60 studs、次の分かれ目か信号まで)の辺。開通していない側を暗く描くのに使う
+    const legPath = (first) => {
+      const keys = [];
+      let prev = n.id, cur = first, len = 0;
+      while (cur && N.has(cur)) {
+        keys.push(prev < cur ? prev + "|" + cur : cur + "|" + prev);
+        const c = N.get(cur);
+        len += Math.hypot(c.x - N.get(prev).x, c.z - N.get(prev).z);
+        if (len > 60 || c.adj.size !== 2 || sigNodes.has(cur)) break;
+        const nx = [...c.adj].find((v) => v !== prev);
+        prev = cur; cur = nx;
+      }
+      return keys;
+    };
+    branches.set(n.id, { name: n.branch, stem: n.id, legS: sKey[0], legC: sKey[1], pathS: legPath(sKey[0]), pathC: legPath(sKey[1]), u: n.u, lane: n.lane });
   }
-  for (const b of branches.values()) {
-    const stem = b.stem && N.get(b.stem);
-    if (!stem) continue;
-    // 根元から直進/分岐それぞれへの最初の辺
-    const sKey = stem.nextS ? [stem.nextS, stem.nextC] : [stem.prevS, stem.prevC];
-    b.legS = sKey[0]; b.legC = sKey[1];
-    b.u = stem.u; b.lane = stem.lane;
-  }
-
   let minLane = 0, maxLane = 0;
   for (const n of N.values()) { minLane = Math.min(minLane, n.lane); maxLane = Math.max(maxLane, n.lane); }
-  return { minLane, maxLane, N, main, onMain, chains, edges, sectionNodes, stations, signals: sigs, branches, width, total, sx };
+  const sigAt = new Map(sigs.map((sg) => [sg.node + "|" + (sg.dir < 0 ? -1 : 1), sg]));
+  return { minLane, maxLane, N, main, onMain, chains, edges, sectionNodes, stations, signals: sigs, sigAt, branches, width, total, sx };
 }
 
 // 列車の先頭ノード(進む向きに、もう自分の在線が無いノード)
@@ -294,4 +329,30 @@ export function headNode(L, nodes, dir) {
     best = ext;
   }
   return best;
+}
+
+// 列車の前方にある最初の信号(分岐はいまの向きで辿る)。{ sg, dist(studs) } か null
+export function signalAhead(L, t, crossed) {
+  const head = headNode(L, t.nodes, t.dir);
+  if (!head) return null;
+  const mine = new Set(t.nodes);
+  let cur = head, d = t.dir < 0 ? -1 : 1, dist = 0;
+  for (let i = 0; i < 4000; i++) {
+    if (i > 0 && !mine.has(cur.id)) {
+      const sg = L.sigAt.get(cur.id + "|" + d);
+      if (sg) return { sg, dist };
+    }
+    let nid;
+    if (d > 0) nid = cur.nextS || cur.nextC ? (crossed(cur.branch) ? cur.nextC : cur.nextS) : cur.next;
+    else nid = cur.prevS || cur.prevC ? (crossed(cur.branch) ? cur.prevC : cur.prevS) : cur.prev;
+    const nx = nid && L.N.get(nid);
+    if (!nx) return null;
+    // 次のノードから見て、来た側が「前(prev)」なら同じ向き、「次(next)」なら向きが逆のつなぎ方
+    if ([nx.prev, nx.prevS, nx.prevC].includes(cur.id)) d = 1;
+    else if ([nx.next, nx.nextS, nx.nextC].includes(cur.id)) d = -1;
+    dist += Math.hypot(nx.x - cur.x, nx.z - cur.z);
+    if (dist > 8000) return null;
+    cur = nx;
+  }
+  return null;
 }
