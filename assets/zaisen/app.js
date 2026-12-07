@@ -1,0 +1,530 @@
+import { RELAY_URL } from "./config.js";
+import { buildLayout, headNode } from "./layout.js";
+
+const STATE_INTERVAL = 5000;
+const SERVERS_INTERVAL = 8000;
+const LANE_PX = 26;
+const SVGNS = "http://www.w3.org/2000/svg";
+
+const $ = (id) => document.getElementById(id);
+const screens = { pick: $("pick"), key: $("key"), view: $("view") };
+function show(name) { for (const [k, el] of Object.entries(screens)) el.hidden = k !== name; }
+
+let viewKey = sessionStorage.getItem("zaisen.viewKey") || "";
+let afterKey = null;
+
+async function api(path) {
+  const headers = viewKey ? { "X-View-Key": viewKey } : {};
+  const res = await fetch(RELAY_URL.replace(/\/+$/, "") + "/api" + path, { headers, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" });
+  if (res.status === 401) {
+    const e = new Error("view_key"); e.code = "view_key"; throw e;
+  }
+  if (res.status === 404) {
+    const e = new Error("offline"); e.code = "offline"; throw e;
+  }
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  return res.json();
+}
+
+function el(tag, attrs, text) {
+  const e = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) { if (k === "class") e.className = v; else e.setAttribute(k, v); }
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function sv(tag, attrs, text) {
+  const e = document.createElementNS(SVGNS, tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function fmtDur(ms) {
+  const m = Math.max(0, Math.floor(ms / 60000));
+  if (m < 60) return m + "分";
+  return Math.floor(m / 60) + "時間" + (m % 60) + "分";
+}
+function fmtTime(t) {
+  const d = new Date(t);
+  return d.toLocaleTimeString("ja-JP", { hour12: false });
+}
+
+function needKey(retry) {
+  afterKey = retry;
+  stopTimers();
+  show("key");
+  $("key-input").value = "";
+  $("key-input").focus();
+}
+$("key-form").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  viewKey = $("key-input").value.trim();
+  sessionStorage.setItem("zaisen.viewKey", viewKey);
+  (afterKey || route)();
+});
+
+let timers = [];
+function stopTimers() { for (const t of timers) clearInterval(t); timers = []; }
+
+// ======================================================= サーバー一覧
+async function loadServers() {
+  try {
+    const data = await api("/servers");
+    const list = $("server-list");
+    list.replaceChildren();
+    $("server-empty").hidden = data.servers.length > 0;
+    for (const s of data.servers) {
+      const li = el("li");
+      const b = el("button", { type: "button", class: "server-card" });
+      const lamp = el("span", { class: "server-lamp" + (data.now - s.updated > 12000 ? " stale" : "") });
+      const mid = el("div");
+      const name = el("div", { class: "server-name" }, s.name);
+      if (s.kind === "studio") name.append(el("span", { class: "chip" }, "テスト"));
+      const sub = el("div", { class: "server-sub" });
+      const item = (label, val) => { const sp = el("span", null, label + " "); sp.append(el("b", null, val)); return sp; };
+      sub.append(item("プレイ中", s.players + "人"), item("列車", s.trains + "本"), item("稼働", fmtDur(data.now - s.startedAt)));
+      mid.append(name, sub);
+      b.append(lamp, mid, el("span", { class: "server-go" }, "見る →"));
+      b.addEventListener("click", () => openServer(s.sid, s.name, s.kind));
+      li.append(b);
+      list.append(li);
+    }
+    $("pick-status").textContent = `${data.servers.length} 台のサーバー ・ ${fmtTime(Date.now())} 更新`;
+  } catch (e) {
+    if (e.code === "view_key") return needKey(showPick);
+    $("pick-status").textContent = "中継に接続できません(" + e.message + ")";
+  }
+}
+function showPick() {
+  stopTimers();
+  history.replaceState(null, "", location.pathname);
+  show("pick");
+  loadServers();
+  timers.push(setInterval(loadServers, SERVERS_INTERVAL));
+}
+$("pick-refresh").addEventListener("click", loadServers);
+
+// ======================================================= 閲覧
+const V = {
+  sid: null, layout: null, mapVersion: null, state: null,
+  k: 0.1, x0: 0, mode: "block", fitted: false,
+};
+
+function openServer(sid, name, kind) {
+  stopTimers();
+  V.sid = sid; V.state = null;
+  const u = new URL(location.href);
+  u.search = "?sid=" + encodeURIComponent(sid);
+  history.pushState(null, "", u);
+  $("view-name").textContent = name || "サーバー";
+  $("view-kind").hidden = kind !== "studio";
+  show("view");
+  pollState();
+  timers.push(setInterval(pollState, STATE_INTERVAL));
+}
+
+async function pollState() {
+  const sid = V.sid;
+  try {
+    const st = await api("/state?sid=" + encodeURIComponent(sid));
+    if (sid !== V.sid) return;
+    if (st.mapVersion !== V.mapVersion || !V.layout) {
+      const map = await api("/map?sid=" + encodeURIComponent(sid));
+      V.layout = buildLayout(map);
+      panel.style.height = Math.max(300, Math.min(520, (V.layout.maxLane - V.layout.minLane) * LANE_PX + 230)) + "px";
+      V.mapVersion = st.mapVersion;
+      buildJumpButtons();
+      if (!V.fitted) { fitAll(); V.fitted = true; }
+    }
+    V.state = st.state;
+    V.updated = st.updated;
+    $("clock").textContent = st.state.clock || "--:--";
+    $("recv").textContent = "受信 " + fmtTime(st.updated);
+    const dot = $("recv-dot");
+    dot.className = "dot ok";
+    void dot.offsetWidth;
+    dot.className = "dot ok blink";
+    render();
+    renderTable();
+  } catch (e) {
+    if (e.code === "view_key") return needKey(() => openServer(V.sid, $("view-name").textContent));
+    $("recv-dot").className = "dot bad";
+    $("recv").textContent = e.code === "offline" ? "このサーバーは終了しました" : "受信できません";
+  }
+}
+
+$("back").addEventListener("click", () => { V.fitted = false; V.layout = null; V.mapVersion = null; showPick(); });
+
+// ---------- 表示の位置と拡大
+const panel = $("panel");
+const board = $("board");
+function size() { return { W: panel.clientWidth, H: panel.clientHeight }; }
+function fitAll() {
+  const L = V.layout; if (!L) return;
+  const { W } = size();
+  V.k = (W - 80) / L.width;
+  V.x0 = -40 / V.k;
+  setJump("all");
+  render();
+}
+function fitRange(u0, u1) {
+  const { W } = size();
+  V.k = (W - 80) / Math.max(50, u1 - u0);
+  V.x0 = u0 - 40 / V.k;
+  render();
+}
+function zoomAt(px, f) {
+  const L = V.layout; if (!L) return;
+  const { W } = size();
+  const minK = (W - 80) / L.width * 0.8, maxK = 3;
+  const u = V.x0 + px / V.k;
+  V.k = Math.max(minK, Math.min(maxK, V.k * f));
+  V.x0 = u - px / V.k;
+  setJump(null);
+  render();
+}
+$("zoom-in").addEventListener("click", () => zoomAt(size().W / 2, 1.5));
+$("zoom-out").addEventListener("click", () => zoomAt(size().W / 2, 1 / 1.5));
+panel.addEventListener("wheel", (ev) => {
+  ev.preventDefault();
+  const r = panel.getBoundingClientRect();
+  zoomAt(ev.clientX - r.left, Math.exp(-ev.deltaY * 0.0015));
+}, { passive: false });
+let drag = null;
+panel.addEventListener("pointerdown", (ev) => {
+  drag = { x: ev.clientX, x0: V.x0, id: ev.pointerId };
+  panel.setPointerCapture(ev.pointerId);
+  panel.classList.add("drag");
+});
+panel.addEventListener("pointermove", (ev) => {
+  if (!drag) return;
+  V.x0 = drag.x0 - (ev.clientX - drag.x) / V.k;
+  setJump(null);
+  render();
+});
+const endDrag = () => { drag = null; panel.classList.remove("drag"); };
+panel.addEventListener("pointerup", endDrag);
+panel.addEventListener("pointercancel", endDrag);
+new ResizeObserver(() => { if (V.layout) render(); }).observe(panel);
+
+function setJump(key) {
+  for (const b of document.querySelectorAll("[data-jump]")) b.classList.toggle("on", b.dataset.jump === key);
+}
+function buildJumpButtons() {
+  const box = $("jump-stations");
+  box.replaceChildren();
+  V.layout.stations.forEach((st, i) => {
+    const b = el("button", { type: "button", "data-jump": "st" + i }, st.name);
+    b.addEventListener("click", () => {
+      const L = V.layout;
+      fitRange(L.sx(st.s0 - 900), L.sx(st.s1 + 900));
+      setJump("st" + i);
+    });
+    box.append(b);
+  });
+}
+document.querySelector('[data-jump="all"]').addEventListener("click", fitAll);
+$("mode-block").addEventListener("click", () => { V.mode = "block"; $("mode-block").classList.add("on"); $("mode-exact").classList.remove("on"); render(); });
+$("mode-exact").addEventListener("click", () => { V.mode = "exact"; $("mode-exact").classList.add("on"); $("mode-block").classList.remove("on"); render(); });
+
+// ---------- 描画
+const ASPECTS = {
+  1: ["g"], 2: ["y", "g"], 3: ["y"], 4: ["y", "y"], 5: ["r"],
+};
+const ASPECT_NAME = { 1: "進行", 2: "減速", 3: "注意", 4: "警戒", 5: "停止" };
+const LAMP = { g: "#27e06e", y: "#ffc21a", r: "#ff3434", off: "#3b4340" };
+function typeClass(t) {
+  if (/快速/.test(t)) return "t-rapid";
+  if (/通勤/.test(t)) return "t-comm";
+  if (/回送/.test(t)) return "t-out";
+  return "t-local";
+}
+const TYPE_COLOR = { "t-rapid": "#ff7a3d", "t-comm": "#5aa9ff", "t-out": "#aab4af", "t-local": "#e9efec" };
+
+function render() {
+  const L = V.layout;
+  if (!L) return;
+  const { W, H } = size();
+  board.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const k = V.k;
+  const cy = (40 + H - 24) / 2 + ((L.maxLane + L.minLane) / 2) * LANE_PX;
+  const X = (u) => (u - V.x0) * k;
+  const chains = L.chains;
+  const yLane = (n) => {
+    let lane = n.lane;
+    if (n.chain !== undefined) {
+      const c = chains[n.chain];
+      let bestT = 1;
+      for (const e of c.endInfo) {
+        if (e.lane === c.lane) continue;
+        const span = (LANE_PX * 0.7 * Math.abs(c.lane - e.lane)) / k;
+        const t = Math.abs(n.u - e.u) / span;
+        if (t < bestT) { bestT = t; lane = e.lane + (c.lane - e.lane) * t; }
+      }
+    }
+    return cy - lane * LANE_PX;
+  };
+  const P = (id) => { const n = L.N.get(id); return [X(n.u), yLane(n)]; };
+  const visible = (u) => { const x = X(u); return x > -200 && x < W + 200; };
+
+  // 在線しているノード
+  const st = V.state || { trains: [], signals: [], branches: [] };
+  const occ = new Set();
+  for (const t of st.trains) for (const id of t.nodes) occ.add(id);
+  const occSections = new Set();
+  if (V.mode === "block") for (const [sec, nodes] of L.sectionNodes) { for (const id of nodes) if (occ.has(id)) { occSections.add(sec); break; } }
+
+  // 分岐の開通していない側(根元からの最初の辺)
+  const bstate = new Map(st.branches.map((b) => [b[0], { crossed: !!b[1], locked: !!b[2] }]));
+  const dimEdges = new Set();
+  for (const b of L.branches.values()) {
+    if (!b.stem) continue;
+    const s = bstate.get(b.name);
+    const off = s && s.crossed ? b.legS : b.legC;
+    if (off) dimEdges.add(b.stem < off ? b.stem + "|" + off : off + "|" + b.stem);
+  }
+
+  const root = sv("g");
+  // 駅の帯と名前
+  const gSt = sv("g");
+  for (const s of L.stations) {
+    const x0 = X(L.sx(s.s0 - 350)), x1 = X(L.sx(s.s1 + 350));
+    if (x1 < -50 || x0 > W + 50) continue;
+    gSt.append(sv("rect", { x: x0, y: 34, width: Math.max(2, x1 - x0), height: H - 52, fill: "#ffffff", "fill-opacity": "0.035", stroke: "#ffffff", "stroke-opacity": "0.06" }));
+    const cx = X(L.sx(s.center));
+    const label = s.name;
+    const w = Math.max(56, label.length * 15 + 22);
+    gSt.append(sv("rect", { x: cx - w / 2, y: 10, width: w, height: 22, rx: 2, fill: "#0f3d31", stroke: "#3f8f75", "stroke-width": 1 }));
+    gSt.append(sv("text", { x: cx, y: 26, "text-anchor": "middle", fill: "#ffffff", "font-size": 13, "font-weight": 700, "letter-spacing": "0.12em" }, label));
+  }
+  root.append(gSt);
+
+  // 線路(区間ごとに 1 本の path にまとめる)
+  const paths = new Map(); // key -> d
+  const add = (key, a, b) => {
+    const [x1, y1] = P(a), [x2, y2] = P(b);
+    if ((x1 < -50 && x2 < -50) || (x1 > W + 50 && x2 > W + 50)) return;
+    paths.set(key, (paths.get(key) || "") + `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`);
+  };
+  for (const e of L.edges) {
+    let cls;
+    if (dimEdges.has(e.key)) cls = "dim";
+    else if (V.mode === "block" ? occSections.has(e.section) : occ.has(e.a) && occ.has(e.b)) cls = "occ";
+    else cls = "track";
+    add(cls, e.a, e.b);
+  }
+  const gTr = sv("g", { "stroke-linecap": "round", fill: "none" });
+  const trackW = Math.max(2.5, Math.min(5, 2 + k * 6));
+  if (paths.has("dim")) gTr.append(sv("path", { d: paths.get("dim"), stroke: "#2f3633", "stroke-width": trackW }));
+  if (paths.has("track")) gTr.append(sv("path", { d: paths.get("track"), stroke: "#c7cfca", "stroke-width": trackW }));
+  if (paths.has("occ")) {
+    gTr.append(sv("path", { d: paths.get("occ"), stroke: "#ff3b2f", "stroke-width": trackW + 5, "stroke-opacity": 0.18 }));
+    gTr.append(sv("path", { d: paths.get("occ"), stroke: "#ff3b2f", "stroke-width": trackW + 0.5 }));
+  }
+  root.append(gTr);
+
+  // 区間の切れ目(信号の位置に小さな絶縁の印)
+  const gIns = sv("g", { stroke: "#07090a", "stroke-width": 2 });
+  for (const s of L.signals) {
+    const n = L.N.get(s.node);
+    if (!visible(n.u)) continue;
+    const [x, y] = P(s.node);
+    gIns.append(sv("line", { x1: x, y1: y - trackW, x2: x, y2: y + trackW }));
+  }
+  root.append(gIns);
+
+  // 車止め(行き止まりの端)
+  const gEnd = sv("g", { stroke: "#c7cfca", "stroke-width": 2.5, "stroke-linecap": "square" });
+  for (const n of L.N.values()) {
+    if (n.adj.size !== 1 || !visible(n.u)) continue;
+    const other = L.N.get([...n.adj][0]);
+    const dirX = Math.sign(n.u - other.u) || 1;
+    const [x, y] = P(n.id);
+    gEnd.append(sv("line", { x1: x + dirX * 2, y1: y - 6, x2: x + dirX * 2, y2: y + 6 }));
+  }
+  root.append(gEnd);
+
+  // 分岐の番号と向き
+  const gBr = sv("g", { "font-size": 10, fill: "#8c9893" });
+  if (k > 0.05) {
+    for (const b of L.branches.values()) {
+      const n = b.stem && L.N.get(b.stem);
+      if (!n || !visible(n.u)) continue;
+      const [x, y] = P(b.stem);
+      const s = bstate.get(b.name) || {};
+      const num = b.name.replace(/\D+/g, "");
+      const below = n.lane <= 0;
+      const ty = below ? y + 22 + Math.max(0, -n.lane) * 0 : y - 14;
+      gBr.append(sv("circle", { cx: x, cy: y, r: 2.6, fill: s.locked ? "#ffb21e" : "#6c7873" }));
+      gBr.append(sv("text", { x, y: ty, "text-anchor": "middle" }, `${num} ${s.crossed ? "反" : "定"}`));
+    }
+  }
+  root.append(gBr);
+
+  // 信号機
+  const aspects = new Map(st.signals.map((s) => [s[0], s[1]]));
+  const gSig = sv("g");
+  for (const s of L.signals) {
+    const n = L.N.get(s.node);
+    if (!visible(n.u)) continue;
+    const fwdId = s.dir > 0 ? (n.next || n.nextS) : (n.prev || n.prevS);
+    const fwd = fwdId && L.N.get(fwdId);
+    const right = fwd ? fwd.u >= n.u : s.dir > 0;
+    const [x, y] = P(s.node);
+    const side = right ? -1 : 1; // 左側通行: 右へ進む列車の信号は上、左へ進む列車の信号は下
+    const a = aspects.get(s.key) || 0;
+    const lamps = ASPECTS[a] || ["off"];
+    const r = Math.max(2.6, Math.min(4.2, 2.4 + k * 5));
+    const yy = y + side * (r + 9);
+    const back = right ? -1 : 1; // 灯器は進行方向の手前側へ並べる
+    const g = sv("g");
+    g.append(sv("line", { x1: x, y1: y + side * 3, x2: x, y2: yy, stroke: "#7c8883", "stroke-width": 1.2 }));
+    const len = lamps.length * (2 * r + 1.5) + 2;
+    const bx0 = right ? x - len : x;
+    g.append(sv("rect", { x: bx0, y: yy - r - 1.5, width: len, height: 2 * r + 3, rx: r + 1.5, fill: "#000", stroke: "#4a5450", "stroke-width": 0.8 }));
+    lamps.forEach((c, i) => {
+      const cx = right ? x - 1 - r - i * (2 * r + 1.5) : x + 1 + r + i * (2 * r + 1.5);
+      const col = LAMP[c];
+      if (c !== "off") g.append(sv("circle", { cx, cy: yy, r: r + 2.5, fill: col, "fill-opacity": 0.22 }));
+      g.append(sv("circle", { cx, cy: yy, r, fill: col }));
+    });
+    void back;
+    g.append(sv("title", null, `${s.name}(${ASPECT_NAME[a] || "不明"})`));
+    gSig.append(g);
+  }
+  root.append(gSig);
+
+  // 列車番号の窓
+  const gTn = sv("g");
+  const placed = [];
+  const showSub = k > 0.12;
+  const sorted = [...st.trains].sort((a, b) => a.no.localeCompare(b.no));
+  for (const t of sorted) {
+    const head = headNode(L, t.nodes, t.dir);
+    if (!head || !visible(head.u)) continue;
+    const fwdId = t.dir > 0 ? (head.next || head.nextS) : (head.prev || head.prevS);
+    const fwd = fwdId && L.N.get(fwdId);
+    let right;
+    if (fwd) right = fwd.u >= head.u;
+    else { const avg = t.nodes.reduce((s, id) => s + (L.N.get(id)?.u || 0), 0) / t.nodes.length; right = head.u >= avg; }
+    const [hx, hy] = P(head.id);
+    const side = right ? -1 : 1;
+    const w = 58, h = showSub ? 34 : 20;
+    let bx = right ? hx - w + 6 : hx - 6;
+    let by = side < 0 ? hy - 30 - h : hy + 30;
+    // 重なったら外へずらす
+    for (let i = 0; i < 6 && placed.some((p) => bx < p.x + p.w && p.x < bx + w && by < p.y + p.h && p.y < by + h); i++) by += side * (h + 4);
+    placed.push({ x: bx, y: by, w, h });
+    const g = sv("g", { class: "tn", "data-no": t.no });
+    g.append(sv("line", { x1: hx, y1: hy, x2: hx, y2: side < 0 ? by + h : by, stroke: "#ffb21e", "stroke-opacity": 0.55, "stroke-width": 1 }));
+    g.append(sv("rect", { x: bx, y: by, width: w, height: h, fill: "#000", stroke: "#5a625f", "stroke-width": 1 }));
+    const tri = right
+      ? `M${bx + w - 9} ${by + 5}L${bx + w - 3} ${by + 10}L${bx + w - 9} ${by + 15}Z`
+      : `M${bx + 9} ${by + 5}L${bx + 3} ${by + 10}L${bx + 9} ${by + 15}Z`;
+    g.append(sv("path", { d: tri, fill: "#ffb21e" }));
+    g.append(sv("text", { x: bx + w / 2 + (right ? -4 : 4), y: by + 15, "text-anchor": "middle", fill: "#ffb21e", "font-size": 14, "font-weight": 700, "font-family": "SF Mono, Menlo, Consolas, monospace", "letter-spacing": "0.06em" }, t.no));
+    if (showSub) {
+      const tc = typeClass(t.type);
+      g.append(sv("line", { x1: bx + 3, y1: by + 20, x2: bx + w - 3, y2: by + 20, stroke: "#262c2a" }));
+      g.append(sv("text", { x: bx + w / 2, y: by + 30, "text-anchor": "middle", fill: TYPE_COLOR[tc], "font-size": 10, "font-weight": 700 }, `${t.type || "-"} ${t.dest || ""}`.trim()));
+    }
+    g.addEventListener("pointerenter", (ev) => showTip(ev, t));
+    g.addEventListener("pointermove", (ev) => moveTip(ev));
+    g.addEventListener("pointerleave", hideTip);
+    gTn.append(g);
+  }
+  root.append(gTn);
+
+  // 方面の表示
+  const gEnds = sv("g", { "font-size": 11, fill: "#7e8a85" });
+  gEnds.append(sv("text", { x: 12, y: H - 10 }, "← " + (L.stations[0]?.name || "") + " 方面"));
+  gEnds.append(sv("text", { x: W - 12, y: H - 10, "text-anchor": "end" }, (L.stations[L.stations.length - 1]?.name || "") + " 方面 →"));
+  root.append(gEnds);
+
+  board.replaceChildren(root);
+}
+
+// ---------- 列車の詳細(ポップアップ)
+const tip = $("tip");
+function trainState(t) {
+  if (t.npc) return t.speed > 0 ? "自動運転・走行中" : "自動運転・停車中";
+  if (!t.driver) return "運転士なし";
+  if (t.speed > 0) return "走行中";
+  return t.door ? "停車中(ドア開)" : "停車中";
+}
+function whereIs(t) {
+  const L = V.layout;
+  const head = headNode(L, t.nodes, t.dir);
+  if (!head) return "-";
+  for (const s of L.stations) if (head.s >= s.s0 - 400 && head.s <= s.s1 + 400) return s.name + " 駅";
+  const fwdId = t.dir > 0 ? (head.next || head.nextS) : (head.prev || head.prevS);
+  const fwd = fwdId && L.N.get(fwdId);
+  const up = fwd ? fwd.s >= head.s : true;
+  let before = null, after = null;
+  for (const s of L.stations) { if (s.center < head.s) before = s; else if (!after) after = s; }
+  const [from, to] = up ? [before, after] : [after, before];
+  if (from && to) return `${from.name} → ${to.name} 間`;
+  if (to) return `${to.name} 手前`;
+  if (from) return `${from.name} 先`;
+  return "-";
+}
+function showTip(ev, t) {
+  tip.replaceChildren();
+  const line1 = el("div"); line1.append(el("b", null, t.no), document.createTextNode(`  ${t.type || ""} ${t.dest ? t.dest + "行" : ""}`));
+  tip.append(line1, el("div", null, whereIs(t)), el("div", null, `速度 ${t.speed} km/h ・ ${trainState(t)}`));
+  tip.hidden = false;
+  moveTip(ev);
+}
+function moveTip(ev) {
+  const r = panel.getBoundingClientRect();
+  let x = ev.clientX - r.left + 14, y = ev.clientY - r.top + 14;
+  if (x + 200 > r.width) x -= 220;
+  if (y + 80 > r.height) y -= 100;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+function hideTip() { tip.hidden = true; }
+
+// ---------- 列車の表
+function renderTable() {
+  const L = V.layout;
+  const st = V.state;
+  const rows = $("train-rows");
+  rows.replaceChildren();
+  const trains = [...(st?.trains || [])].sort((a, b) => a.no.localeCompare(b.no));
+  $("train-count").textContent = trains.length;
+  $("train-empty").hidden = trains.length > 0;
+  for (const t of trains) {
+    const tr = el("tr");
+    const td = (child, cls) => { const c = el("td", cls ? { class: cls } : null); if (typeof child === "string") c.textContent = child; else c.append(child); return c; };
+    tr.append(
+      td(el("span", { class: "lban" }, t.no)),
+      td(el("span", { class: "type " + typeClass(t.type) }, t.type || "-")),
+      td(t.dest || "-"),
+      td(L ? whereIs(t) : "-"),
+      td(t.speed + " km/h", "num"),
+      td(el("span", { class: "state" + (t.speed > 0 ? " run" : "") }, trainState(t))),
+    );
+    tr.addEventListener("click", () => {
+      const head = headNode(L, t.nodes, t.dir);
+      if (!head) return;
+      const span = 1400;
+      fitRange(L.sx(head.s - span), L.sx(head.s + span));
+      setJump(null);
+      panel.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    rows.append(tr);
+  }
+}
+
+// ======================================================= 入口
+function route() {
+  const sid = new URLSearchParams(location.search).get("sid");
+  if (!sid) return showPick();
+  openServer(sid, sid === "studio" ? "Studio(テスト)" : "サーバー", sid === "studio" ? "studio" : "live");
+  // URL から直接開いたときは、一覧からサーバー名を引く
+  api("/servers").then((d) => {
+    const s = d.servers.find((x) => x.sid === sid);
+    if (s && V.sid === sid) { $("view-name").textContent = s.name; $("view-kind").hidden = s.kind !== "studio"; }
+  }).catch(() => {});
+}
+window.addEventListener("popstate", route);
+route();
