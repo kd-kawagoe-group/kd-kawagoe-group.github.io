@@ -1,5 +1,5 @@
 import { RELAY_URL } from "./config.js?v=3";
-import { buildLayout, headNode, signalAhead } from "./layout.js?v=5";
+import { buildLayout, headNode, signalAhead } from "./layout.js?v=6";
 
 const STATE_INTERVAL = 5000;
 const SERVERS_INTERVAL = 8000;
@@ -130,7 +130,7 @@ async function pollState() {
     if (st.mapVersion !== V.mapVersion || !V.layout) {
       const map = await api("/map?sid=" + encodeURIComponent(sid));
       V.layout = buildLayout(map);
-      panel.style.height = Math.max(300, Math.min(520, (V.layout.maxLane - V.layout.minLane) * LANE_PX + 230)) + "px";
+      panel.style.height = Math.max(300, Math.min(640, (V.layout.maxLane - V.layout.minLane) * LANE_PX + 230)) + "px";
       V.mapVersion = st.mapVersion;
       buildJumpButtons();
       if (!V.fitted) { fitAll(); V.fitted = true; }
@@ -216,7 +216,7 @@ function buildJumpButtons() {
     const b = el("button", { type: "button", "data-jump": "st" + i }, st.name);
     b.addEventListener("click", () => {
       const L = V.layout;
-      fitRange(L.sx(st.s0 - 900), L.sx(st.s1 + 900));
+      fitRange(st.u0 ?? L.sx(st.s0 - 900), st.u1 ?? L.sx(st.s1 + 900));
       setJump("st" + i);
     });
     box.append(b);
@@ -312,7 +312,18 @@ function render() {
     if ((x1 < -50 && x2 < -50) || (x1 > W + 50 && x2 > W + 50)) return;
     paths.set(key, (paths.get(key) || "") + `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`);
   };
+  // 全体を見ているとき(縮小時)は、本線から 3 段以上離れた線(車庫など)を描かずに箱でまとめる
+  const collapse = k < 0.06;
+  const DEEP = 3;
+  const deepU = [];
   for (const e of L.edges) {
+    if (collapse) {
+      const na = L.N.get(e.a), nb = L.N.get(e.b);
+      if (Math.abs(na.lane) >= DEEP && Math.abs(nb.lane) >= DEEP) {
+        deepU.push({ u: na.u, side: Math.sign(na.lane), occ: occ.has(e.a) || occ.has(e.b) });
+        continue;
+      }
+    }
     let cls;
     if (dimEdges.has(e.key)) cls = "dim";
     else if (V.mode === "block" ? occSections.has(e.section) : occ.has(e.a) && occ.has(e.b)) cls = "occ";
@@ -327,12 +338,35 @@ function render() {
     gTr.append(sv("path", { d: paths.get("occ"), stroke: "#ff3b2f", "stroke-width": trackW + 0.5 }));
   }
   root.append(gTr);
+  if (deepU.length) {
+    // 近いものどうしで 1 つの箱に
+    deepU.sort((p, q) => p.side - q.side || p.u - q.u);
+    const boxes = [];
+    for (const d of deepU) {
+      const b = boxes[boxes.length - 1];
+      if (b && b.side === d.side && d.u - b.u1 < 1500) { b.u1 = Math.max(b.u1, d.u); b.occ ||= d.occ; }
+      else boxes.push({ side: d.side, u0: d.u, u1: d.u, occ: d.occ });
+    }
+    const gDeep = sv("g");
+    for (const b of boxes) {
+      const x0 = X(b.u0) - 6, x1 = X(b.u1) + 6;
+      if (x1 < -50 || x0 > W + 50) continue;
+      const yA = cy - b.side * (DEEP - 0.5) * LANE_PX, yB = cy - b.side * (DEEP + 0.9) * LANE_PX;
+      const y0 = Math.min(yA, yB), h = Math.abs(yB - yA);
+      const w = Math.max(64, x1 - x0);
+      const bx = (x0 + x1) / 2 - w / 2;
+      gDeep.append(sv("rect", { x: bx, y: y0, width: w, height: h, fill: "#101614", stroke: b.occ ? "#ff3b2f" : "#5a625f", "stroke-width": 1.2, rx: 3 }));
+      gDeep.append(sv("text", { x: bx + w / 2, y: y0 + h / 2 + 4, "text-anchor": "middle", fill: b.occ ? "#ff7a70" : "#8c9893", "font-size": 11 }, b.occ ? "側線・車庫(在線あり)" : "側線・車庫"));
+      gDeep.append(sv("title", null, "拡大すると側線・車庫の線を表示します"));
+    }
+    root.append(gDeep);
+  }
 
   // 区間の切れ目(信号の位置に小さな絶縁の印)
   const gIns = sv("g", { stroke: "#07090a", "stroke-width": 2 });
   for (const s of L.signals) {
     const n = L.N.get(s.node);
-    if (!visible(n.u)) continue;
+    if (!visible(n.u) || (collapse && Math.abs(n.lane) >= DEEP)) continue;
     const [x, y] = P(s.node);
     gIns.append(sv("line", { x1: x, y1: y - trackW, x2: x, y2: y + trackW }));
   }
@@ -341,7 +375,7 @@ function render() {
   // 車止め(行き止まりの端)
   const gEnd = sv("g", { stroke: "#c7cfca", "stroke-width": 2.5, "stroke-linecap": "square" });
   for (const n of L.N.values()) {
-    if (n.adj.size !== 1 || !visible(n.u)) continue;
+    if (n.adj.size !== 1 || !visible(n.u) || (collapse && Math.abs(n.lane) >= DEEP)) continue;
     const other = L.N.get([...n.adj][0]);
     const dirX = Math.sign(n.u - other.u) || 1;
     const [x, y] = P(n.id);
@@ -349,19 +383,30 @@ function render() {
   }
   root.append(gEnd);
 
+  // 文字が重なるときは後から置くほうを省く(拡大すると全部出る)
+  const labelBoxes = [];
+  const fitsLabel = (x, y, w, h) => {
+    if (labelBoxes.some((b) => x < b.x + b.w && b.x < x + w && y < b.y + b.h && b.y < y + h)) return false;
+    labelBoxes.push({ x, y, w, h });
+    return true;
+  };
+  const textW = (s, size) => [...s].reduce((w, ch) => w + (ch.charCodeAt(0) > 255 ? size : size * 0.6), 0);
+
   // 分岐の番号と向き
   const gBr = sv("g", { "font-size": 10, fill: "#8c9893" });
   if (k > 0.05) {
     for (const b of L.branches.values()) {
       const n = b.stem && L.N.get(b.stem);
-      if (!n || !visible(n.u)) continue;
+      if (!n || !visible(n.u) || (collapse && Math.abs(n.lane) >= DEEP)) continue;
       const [x, y] = P(b.stem);
       const s = bstate.get(b.name) || {};
       const num = b.name.replace(/\D+/g, "");
       const below = n.lane <= 0;
       const ty = below ? y + 22 + Math.max(0, -n.lane) * 0 : y - 14;
       gBr.append(sv("circle", { cx: x, cy: y, r: 2.6, fill: s.locked ? "#ffb21e" : "#6c7873" }));
-      gBr.append(sv("text", { x, y: ty, "text-anchor": "middle" }, `${num} ${s.crossed ? "反" : "定"}`));
+      const txt = `${num} ${s.crossed ? "反" : "定"}`;
+      const tw = textW(txt, 10);
+      if (fitsLabel(x - tw / 2, ty - 9, tw, 11)) gBr.append(sv("text", { x, y: ty, "text-anchor": "middle" }, txt));
     }
   }
   root.append(gBr);
@@ -372,7 +417,7 @@ function render() {
   const showName = k > 0.3;
   for (const s of L.signals) {
     const n = L.N.get(s.node);
-    if (!visible(n.u)) continue;
+    if (!visible(n.u) || (collapse && Math.abs(n.lane) >= DEEP)) continue;
     const fwdId = s.dir > 0 ? (n.next || n.nextS) : (n.prev || n.prevS);
     const fwd = fwdId && L.N.get(fwdId);
     const right = fwd ? fwd.u >= n.u : s.dir > 0;
@@ -408,8 +453,13 @@ function render() {
       });
     }
     if (showName && !s.stack) {
-      // 名前は灯器の外側(線路から遠い側)に、灯器と同じ向きへ寄せて書く
-      g.append(sv("text", { x: right ? x - 1 : x + 1, y: yy + side * (2 * r + 6) + (side > 0 ? 3 : 0), "text-anchor": right ? "end" : "start", fill: "#8c9893", "font-size": 9.5 }, s.name.replace(/^.*:/, "")));
+      // 名前は灯器の外側(線路から遠い側)に、灯器と同じ向きへ寄せて書く。ほかの文字と重なるときは省く
+      const nm = s.name.replace(/^.*:/, "");
+      const tw = textW(nm, 9.5);
+      const tx = right ? x - 1 : x + 1, ty = yy + side * (2 * r + 6) + (side > 0 ? 3 : 0);
+      if (fitsLabel(right ? tx - tw : tx, ty - 8.5, tw, 10.5)) {
+        g.append(sv("text", { x: tx, y: ty, "text-anchor": right ? "end" : "start", fill: "#8c9893", "font-size": 9.5 }, nm));
+      }
     }
     g.append(sv("title", null, `${s.name}:${signalText(s, a)}`));
     gSig.append(g);

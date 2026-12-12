@@ -146,6 +146,60 @@ export function buildLayout(map) {
       if (isJunction(N.get(v)) && n.id < v) chains.push({ ids: [], ends: [n.id, v], main: onMain.has(n.id) && onMain.has(v) });
     }
   }
+  // ---- 本線以外の線のキロ程を「線に沿った長さ」で決め直す
+  // 本線へ直角に近い角度で出ていく線(車庫への引き込みなど)は、投影すると同じキロ程に縮んで縦の線になってしまう。
+  // 分かれ目(両端)のキロ程が分かっている線は両端の間に長さの割合で並べ、片側だけ分かっている線(行き止まり・車庫)は
+  // その分かれ目から線の長さぶん横へ伸ばす。分かれ目から順に外へ広げていく
+  {
+    const known = new Set(onMain);
+    const projS = new Map([...N.values()].map((n) => [n.id, n.s]));
+    for (const n of N.values()) n.ps = n.s; // 投影したキロ程(駅の範囲を決めるのに使う)
+    const arcOf = (c) => {
+      const a = [0];
+      let prev = c.ends[0] ? N.get(c.ends[0]) : null;
+      for (const id of c.ids) {
+        const n = N.get(id);
+        a.push(a[a.length - 1] + (prev ? dist(prev, n) : 0));
+        prev = n;
+      }
+      const tail = c.ends[1] && prev ? dist(prev, N.get(c.ends[1])) : 0;
+      return { a: a.slice(1), total: a[a.length - 1] + tail };
+    };
+    const todo = chains.filter((c) => c.ids.length && !c.ids.some((i) => onMain.has(i)));
+    for (let pass = 0; pass < 50 && todo.length; pass++) {
+      let progress = false;
+      for (const both of [true, false]) {
+        for (let i = todo.length - 1; i >= 0; i--) {
+          const c = todo[i];
+          const [A, B] = c.ends;
+          const kA = A && known.has(A), kB = B && known.has(B);
+          if (both ? !(kA && kB) : !(kA || kB)) continue;
+          const { a, total } = arcOf(c);
+          if (kA && kB && Math.abs(N.get(B).s - N.get(A).s) > 5) {
+            const sA = N.get(A).s, sB = N.get(B).s;
+            c.ids.forEach((id, j) => { N.get(id).s = sA + (sB - sA) * (a[j] / (total || 1)); });
+          } else {
+            // 片側だけ: 分かっている側から、遠い端の投影の向きへ伸ばす
+            const fromA = kA;
+            const base = N.get(fromA ? A : B).s;
+            const far = fromA ? c.ids[c.ids.length - 1] : c.ids[0];
+            const dir = Math.sign(projS.get(far) - base) || 1;
+            c.ids.forEach((id, j) => {
+              const along = fromA ? a[j] : total - a[j];
+              N.get(id).s = base + dir * along;
+            });
+            const other = fromA ? B : A;
+            if (other && !known.has(other)) { N.get(other).s = base + dir * total; known.add(other); }
+          }
+          for (const id of c.ids) known.add(id);
+          todo.splice(i, 1);
+          progress = true;
+        }
+        if (progress) break;
+      }
+      if (!progress) break;
+    }
+  }
   for (const c of chains) {
     const ss = c.ids.map((i) => N.get(i).s);
     c.s0 = ss.length ? Math.min(...ss) : 0; c.s1 = ss.length ? Math.max(...ss) : 0;
@@ -167,7 +221,7 @@ export function buildLayout(map) {
     for (const p of placed) {
       if (p.side === side && p.s0 < c.s1 + 40 && c.s0 < p.s1 + 40) lane = Math.max(lane, Math.abs(p.lane) + 1);
     }
-    c.lane = side * Math.min(5, lane);
+    c.lane = side * Math.min(12, lane);
     c.side = side;
     placed.push(c);
   }
@@ -261,6 +315,18 @@ export function buildLayout(map) {
     return width;
   };
   for (const n of N.values()) n.u = sx(n.s); // 0..width
+  // 駅を表示するときの範囲: 駅の前後と、駅から出ている側線・車庫(線に沿って横へ伸ばした分)まで含める
+  for (const st of stations) {
+    let u0 = sx(st.s0 - 900), u1 = sx(st.s1 + 900);
+    for (const n of N.values()) {
+      if (n.lane === 0 || n.ps === undefined || n.ps < st.s0 - 4000 || n.ps > st.s1 + 4000) continue;
+      // ほかの駅のほうが近い線はその駅の分
+      const dHere = Math.max(0, st.s0 - n.ps, n.ps - st.s1);
+      if (stations.some((o) => o !== st && Math.max(0, o.s0 - n.ps, n.ps - o.s1) < dHere)) continue;
+      u0 = Math.min(u0, n.u - 120); u1 = Math.max(u1, n.u + 120);
+    }
+    st.u0 = u0; st.u1 = u1;
+  }
   // チェーンの端(分かれ目)の位置と段。描くときに、分かれ目のそばを斜めの線にするのに使う
   for (const c of chains) c.endInfo = c.ends.filter(Boolean).map((id) => ({ u: N.get(id).u, lane: N.get(id).lane }));
 
