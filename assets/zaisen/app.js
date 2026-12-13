@@ -1,5 +1,5 @@
 import { RELAY_URL } from "./config.js?v=3";
-import { buildLayout, headNode, signalAhead } from "./layout.js?v=6";
+import { buildLayout, headNode, signalAhead } from "./layout.js?v=7";
 
 const STATE_INTERVAL = 5000;
 const SERVERS_INTERVAL = 8000;

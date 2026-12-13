@@ -236,7 +236,16 @@ export function buildLayout(map) {
     if (n.lane !== undefined || (chainOf.has(n.id) && chains[chainOf.get(n.id)].connector)) continue;
     if (onMain.has(n.id)) { n.lane = 0; continue; }
     const ls = [...n.adj].map((v) => N.get(v).lane).filter((l) => l !== undefined);
-    n.lane = ls.length ? ls.sort((a, b) => Math.abs(a) - Math.abs(b))[0] : 0;
+    if (ls.length) { n.lane = ls.sort((a, b) => Math.abs(a) - Math.abs(b))[0]; continue; }
+    // まわりが全部はしご(斜めの線)の分かれ目: 本線(0)にすると線が本線まで飛んで交差だらけになるので、
+    // 横のずれがいちばん近い平行な線と同じ段にする
+    let bestLane = null, bd = Infinity;
+    for (const c of placed) {
+      if (c.s0 - 300 > n.s || n.s > c.s1 + 300) continue;
+      const d = Math.abs(c.med - n.off);
+      if (d < bd) { bd = d; bestLane = c.lane; }
+    }
+    n.lane = bestLane ?? Math.max(-12, Math.min(12, Math.round(n.off / LANE_STUDS)));
   }
   for (const c of chains) {
     if (!c.connector) continue;
