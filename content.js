@@ -323,21 +323,6 @@ const SITE = {
         github: "https://github.com/StudiowikiGST",
       },
     },
-    {
-      name: "仙台ちょっぱーchopper",
-      reading: "せんだいチョッパー",
-      group: "広報",
-      role: "広報",
-      image: "images/creators/senndai.png",
-      skills: "マクドナルドに関する知識が豊富で、ハンバーガーのラップを包むことが得意です。また、走ることが速く、パソコンにもある程度詳しいです。",
-      bio: ["Webサイトの制作やオンラインコミュニティの運営などに関心があり、さまざまな活動に取り組んでいます。新しいことにも積極的に挑戦し、幅広い経験を積んでいきたいと考えています。"],
-      history: [
-        { date: "2025年", text: "オンラインコミュニティの運営やWebサイト制作などに取り組み" },
-        { date: "2026年", text: "河越電鉄関連の活動にも参加しています。" },
-      ],
-      account: "",
-      sites: { roblox: "", x: "", instagram: "", youtube: "", booth: "", discord: "https://discord.com/users/1446115056377921621" },
-    },
     // ↓ クリエイターを追加するときはコピーして使う（先頭の // を消す）
     // {
     //   name: "名前",
