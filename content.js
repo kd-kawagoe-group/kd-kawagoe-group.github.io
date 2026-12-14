@@ -73,7 +73,7 @@ const SITE = {
   // ---------- 公式リンク ----------
   links: {
     roblox:  "https://www.roblox.com/ja/communities/800757954/Kawagoe-Railway#!/about",
-    youtube: "https://youtube.com/@kawagoerailway234",
+    youtube: "",
     discord: "https://discord.gg/HXBqhCrZdJ",
   },
 
