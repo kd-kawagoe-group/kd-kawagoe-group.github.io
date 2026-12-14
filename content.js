@@ -338,18 +338,6 @@ const SITE = {
       account: "",
       sites: { roblox: "", x: "", instagram: "", youtube: "", booth: "", discord: "https://discord.com/users/1446115056377921621" },
     },
-    {
-      name: "dfef",
-      reading: "dfef",
-      group: "広報",
-      role: "広報",
-      image: "images/creators/dfef.jpg",
-      skills: "動画編集等",
-      bio: [""],
-      history: [ { date: "非公開", text: "非公開" } ],
-      account: "",
-      sites: { roblox: "https://www.roblox.com/ja/users/7569198211/profile", x: "", instagram: "", youtube: "", booth: "", discord: "https://discord.com/users/1102883177661464597" },
-    },
     // ↓ クリエイターを追加するときはコピーして使う（先頭の // を消す）
     // {
     //   name: "名前",
