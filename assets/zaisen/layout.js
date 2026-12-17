@@ -40,9 +40,13 @@ export function buildLayout(map) {
 
   const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-  // ---- 本線: 行き止まり同士でいちばん遠い組(分かれる側の線は少し遠回りに数えて、直進側を通らせる)
+  // ---- 本線: 行き止まり同士でいちばん遠い組。ただし分岐の分かれる側(渡り線を含む)を通る回数がいちばん少ない道を選ぶ。
+  // 以前は「いちばん遠い組」だけで選んでいたので、複線区間で下の線の端と上の線の端が選ばれ、
+  // 本線が渡り線を斜めに渡って、もう 1 本の線が左右で上下逆の段になり線が交差していた(川越〜南古谷の 119/120 渡り線など)
   const ends = [...N.values()].filter((n) => n.adj.size === 1).map((n) => n.id);
-  const weight = (a, b) => dist(a, b) * (a.role === "diverge" || b.role === "diverge" ? 1.6 : 1);
+  const DIVERGE_COST = 1e6; // 分かれる側を 1 回通るごとに足す(本当の長さとは別に数える)
+  const isDiv = (a, b) => a.role === "diverge" || b.role === "diverge";
+  let weight = (a, b) => dist(a, b) * (isDiv(a, b) ? 1.6 : 1);
   function dijkstra(src) {
     const d = new Map([[src, 0]]);
     const prev = new Map();
@@ -63,6 +67,7 @@ export function buildLayout(map) {
     }
     return { d, prev };
   }
+  // 1) まず線全体の両端(いちばん遠い行き止まりの組)を見つける
   let best = null;
   for (const a of ends) {
     const r = dijkstra(a);
@@ -71,6 +76,23 @@ export function buildLayout(map) {
       const dd = r.d.get(b);
       if (dd !== undefined && (!best || dd > best.len)) best = { a, b, len: dd, prev: r.prev };
     }
+  }
+  // 2) 両端のそれぞれ近く(終点駅の複数の線の端)から 1 つずつ選び、分かれる側を通る回数がいちばん少ない組にする
+  if (best) {
+    const near = (id) => ends.filter((e) => dist(N.get(e), N.get(id)) < 900);
+    const SA = near(best.a), SB = new Set(near(best.b));
+    weight = (a, b) => dist(a, b) + (isDiv(a, b) ? DIVERGE_COST : 0);
+    let pick = null;
+    for (const a of SA) {
+      const r = dijkstra(a);
+      for (const b of SB) {
+        const dd = r.d.get(b);
+        if (dd === undefined || b === a) continue;
+        const div = Math.floor(dd / DIVERGE_COST + 1e-9), len = dd - div * DIVERGE_COST;
+        if (!pick || div < pick.div || (div === pick.div && len > pick.len)) pick = { a, b, len, div, prev: r.prev };
+      }
+    }
+    if (pick) best = pick;
   }
   let main = [];
   if (best) {
@@ -165,7 +187,20 @@ export function buildLayout(map) {
       const tail = c.ends[1] && prev ? dist(prev, N.get(c.ends[1])) : 0;
       return { a: a.slice(1), total: a[a.length - 1] + tail };
     };
-    const todo = chains.filter((c) => c.ids.length && !c.ids.some((i) => onMain.has(i)));
+    let todo = chains.filter((c) => c.ids.length && !c.ids.some((i) => onMain.has(i)));
+    // 本線とほぼ平行に走る線(車庫の留置線・駅の副本線など)は、投影したキロ程のままにする。
+    // 線に沿った長さで並べ直すと、カーブの外側の線ほど長くなって本当の位置からずれ、車庫の線が横に伸びて順番が崩れていた
+    todo = todo.filter((c) => {
+      const { total } = arcOf(c);
+      const ps = c.ids.map((id) => projS.get(id));
+      const span = Math.max(...ps) - Math.min(...ps);
+      if (total > 0 && span / total >= 0.85) {
+        for (const id of c.ids) known.add(id);
+        for (const e of c.ends) if (e) known.add(e);
+        return false;
+      }
+      return true;
+    });
     for (let pass = 0; pass < 50 && todo.length; pass++) {
       let progress = false;
       for (const both of [true, false]) {
@@ -200,6 +235,49 @@ export function buildLayout(map) {
       if (!progress) break;
     }
   }
+  // ---- 車庫など、本線から離れた大きなまとまり: まとまり自身の向きで並べ直す
+  // 2026-12-17: 車庫は本線に対して斜めに置かれているので、本線へ投影すると、平行な留置線どうしでも
+  // 線に沿って横のずれが変わり、順番が入れかわったように見えていた(はしごがジグザグになる原因)。
+  // まとまりの向き(点の広がりがいちばん大きい向き)を横軸にして、本線とつながる所の位置に合わせて置き直す
+  const yards = [];
+  {
+    const seen = new Set(onMain);
+    for (const start of N.values()) {
+      if (seen.has(start.id)) continue;
+      const comp = [start]; seen.add(start.id);
+      for (let i = 0; i < comp.length; i++) for (const v of comp[i].adj) if (!seen.has(v)) { seen.add(v); comp.push(N.get(v)); }
+      if (comp.length < 300) continue;
+      // 向き(主成分)
+      let cx = 0, cz = 0;
+      for (const n of comp) { cx += n.x; cz += n.z; }
+      cx /= comp.length; cz /= comp.length;
+      let sxx = 0, szz = 0, sxz = 0;
+      for (const n of comp) { const dx = n.x - cx, dz = n.z - cz; sxx += dx * dx; szz += dz * dz; sxz += dx * dz; }
+      const ang = 0.5 * Math.atan2(2 * sxz, sxx - szz);
+      let ux = Math.cos(ang), uz = Math.sin(ang);
+      // 本線とつながる点(まとまりの中で本線のとなりにある点)
+      const anchors = comp.filter((n) => [...n.adj].some((v) => onMain.has(v)));
+      if (!anchors.length) continue;
+      // キロ程が増える向きにそろえる
+      const along = (n) => (n.x - cx) * ux + (n.z - cz) * uz;
+      // along と投影キロ程の相関で向きを決める
+      let cov = 0; const mps = comp.reduce((a, n) => a + n.ps, 0) / comp.length;
+      for (const n of comp) cov += along(n) * (n.ps - mps);
+      if (cov < 0) { ux = -ux; uz = -uz; }
+      const lat = (n) => -((ux * (n.z - cz)) - (uz * (n.x - cx))); // bo と同じ向き(正 = 上)
+      const aS = anchors.reduce((a, n) => a + n.s, 0) / anchors.length;
+      const aA = anchors.reduce((a, n) => a + along(n), 0) / anchors.length;
+      const aO = anchors.reduce((a, n) => a + n.off, 0) / anchors.length;
+      const aL = anchors.reduce((a, n) => a + lat(n), 0) / anchors.length;
+      const yardId = yards.length;
+      yards.push(comp);
+      for (const n of comp) {
+        n.s = aS + (along(n) - aA);
+        n.off = aO + (lat(n) - aL);
+        n.yard = yardId;
+      }
+    }
+  }
   for (const c of chains) {
     const ss = c.ids.map((i) => N.get(i).s);
     c.s0 = ss.length ? Math.min(...ss) : 0; c.s1 = ss.length ? Math.max(...ss) : 0;
@@ -211,42 +289,166 @@ export function buildLayout(map) {
     if (bothJ && Math.max(...offs.map(Math.abs)) < LANE_STUDS * 0.4 && c.s1 - c.s0 < 300) { c.lane = 0; c.overlay = true; continue; }
     // 分岐と分岐の間の短い渡り線は、両端の段を斜めに結ぶ
     if (bothJ && c.s1 - c.s0 < 120) { c.connector = true; continue; }
+    // 両端とも分岐の「分かれる側」から出ている線は渡り線(長くても段を持たせない)。
+    // 段を持たせると、渡り線の根元の分かれ目がその段に引っぱられて、本当の線が途中で段差になっていた
+    if (bothJ && c.ids.length && N.get(c.ids[0]).role === "diverge" && N.get(c.ids[c.ids.length - 1]).role === "diverge" && c.s1 - c.s0 < 600) { c.connector = true; continue; }
   }
-  // 段は本線から近い順に詰めて割り当てる(本線の側ごとに、重なる線の外側へ)
-  const placed = [];
-  const order = chains.filter((c) => !c.main && !c.overlay && !c.connector && c.ids.length).sort((a, b) => Math.abs(a.med) - Math.abs(b.med));
-  for (const c of order) {
-    const side = c.med >= 0 ? 1 : -1;
-    let lane = 1;
-    for (const p of placed) {
-      if (p.side === side && p.s0 < c.s1 + 40 && c.s0 < p.s1 + 40) lane = Math.max(lane, Math.abs(p.lane) + 1);
+  // ---- 段(縦の位置)。指令盤なので線は水平・整数の段にし、斜めは分かれ目のそばだけにする。
+  // 2026-12-17: 以前は「本線からの横のずれの真ん中の値」が近い順に段を詰めていたので、車庫の扇形の線や
+  // 複線の渡り線で、本当とは上下の順番が逆の段に置かれ、線が交差したり分かれ目がジグザグになったりしていた。
+  // いまは、横に重なっている 2 本の線について「重なっている所で本当はどちらが上か」を調べ、その順番を守って段を決める
+  const MAX_LANE = 14;
+  // 本当の横のずれ(段の単位)。座標は整数に丸めて届くので、線に沿って前後 3 点で平均してならす
+  for (const n of N.values()) n.cl = n.off / LANE_STUDS;
+  for (const c of chains) {
+    if (c.main || c.ids.length < 5) continue;
+    const raw = c.ids.map((i) => N.get(i).cl);
+    c.ids.forEach((id, j) => {
+      let sum = 0, cnt = 0;
+      for (let k = Math.max(0, j - 3); k <= Math.min(raw.length - 1, j + 3); k++) { sum += raw[k]; cnt++; }
+      N.get(id).cl = sum / cnt;
+    });
+  }
+  const layered = chains.filter((c) => !c.main && !c.overlay && !c.connector && c.ids.length);
+  for (const c of layered) {
+    c.pts = c.ids.map((i) => N.get(i)).map((n) => [n.s, n.cl]).sort((p, q) => p[0] - q[0]);
+    const cls = c.pts.map((p) => p[1]).sort((p, q) => p - q);
+    c.mcl = cls[Math.floor(cls.length / 2)];
+    c.side = c.mcl >= 0 ? 1 : -1;
+  }
+  // 区間 [a, b] での平均の横のずれ
+  const meanIn = (c, a, b) => {
+    let sum = 0, cnt = 0;
+    for (const [ps, cl] of c.pts) if (ps >= a && ps <= b) { sum += cl; cnt++; }
+    if (cnt) return sum / cnt;
+    // 点が無ければ、いちばん近い点
+    let best = c.pts[0];
+    for (const p of c.pts) if (Math.abs(p[0] - (a + b) / 2) < Math.abs(best[0] - (a + b) / 2)) best = p;
+    return best[1];
+  };
+  // 2 本の線のどちらが上か(本当の位置で)。本線からの横のずれは、本線と斜めに置かれた車庫などでは線に沿って
+  // 変わってしまい、平行な線どうしでも順番が入れかわって見える。そこで、A の点から B のいちばん近い点への向きを、
+  // A のその場所の進む向き(キロ程が増える向き)から見て左右どちらかで決める。1 = A が上、-1 = B が上、0 = 分からない
+  const sgnUp = (t, dx, dz) => -Math.sign(t[0] * dz - t[1] * dx); // 本線への投影(bo)と同じ向きの決め方
+  function aboveOf(A, B, lo, hi) {
+    const as = A.ids.map((i) => N.get(i)).filter((n) => n.s >= lo && n.s <= hi);
+    const bs = B.ids.map((i) => N.get(i));
+    if (!as.length || !bs.length) return 0;
+    const stepK = Math.max(1, Math.floor(as.length / 12));
+    let vote = 0;
+    for (let k = 0; k < as.length; k += stepK) {
+      const n = as[k];
+      // 進む向き: となりの点(キロ程の大きい方へ)
+      const nb = [...n.adj].map((v) => N.get(v));
+      if (!nb.length) continue;
+      const fwd = nb.reduce((p, q) => (q.s > p.s ? q : p));
+      const back = nb.reduce((p, q) => (q.s < p.s ? q : p));
+      let t = [fwd.x - back.x, fwd.z - back.z];
+      if (fwd === back) t = fwd.s >= n.s ? [fwd.x - n.x, fwd.z - n.z] : [n.x - fwd.x, n.z - fwd.z];
+      let m = bs[0], md = Infinity;
+      for (const q of bs) { const d = (q.x - n.x) ** 2 + (q.z - n.z) ** 2; if (d < md) { md = d; m = q; } }
+      if (md > 400 ** 2) continue;
+      vote += sgnUp(t, n.x - m.x, n.z - m.z);
     }
-    c.lane = side * Math.min(12, lane);
-    c.side = side;
-    placed.push(c);
+    return Math.sign(vote);
   }
+  const yardOf = (c) => N.get(c.ids[0]).yard;
+  // 側ごとに、重なっている線どうしの「内側(本線に近い)→外側」の関係を作り、内側から順に段を決める
+  for (const side of [1, -1]) {
+    const cs = layered.filter((c) => c.side === side && yardOf(c) === undefined);
+    const inner = new Map(cs.map((c) => [c, []]));
+    for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) {
+      const A = cs[i], B = cs[j];
+      const a = Math.max(A.s0, B.s0), b = Math.min(A.s1, B.s1);
+      const shares = A.ends.some((e) => e && B.ends.includes(e));
+      if (b - a <= (shares ? 5 : -40)) continue; // 重なっていない
+      const lo = b > a ? a : (a + b) / 2, hi = b > a ? b : (a + b) / 2;
+      const up = aboveOf(A, B, lo - 20, hi + 20); // A が B より上(段が大きい)なら 1
+      const aOuter = up === 0 ? side * meanIn(A, lo - 20, hi + 20) > side * meanIn(B, lo - 20, hi + 20) : up * side > 0;
+      if (aOuter) inner.get(A).push(B); else inner.get(B).push(A);
+    }
+    // 内側が全部決まった線から決める(順番が回ってしまう所は、横のずれが小さい方から)
+    const done = new Set();
+    const rest = [...cs].sort((p, q) => side * p.mcl - side * q.mcl);
+    while (rest.length) {
+      let k = rest.findIndex((c) => inner.get(c).every((x) => done.has(x)));
+      if (k < 0) k = 0;
+      const c = rest.splice(k, 1)[0];
+      let lane = 1;
+      for (const x of inner.get(c)) if (done.has(x)) lane = Math.max(lane, Math.abs(x.lane) + 1);
+      c.lane = side * Math.min(MAX_LANE, lane);
+      done.add(c);
+    }
+  }
+  // 車庫(まとまり): 線を、まとまりの向きで測った本当の横の位置の順に並べ、内側から 1 段ずつ置く。
+  // 分岐器などの点は、同じ横の位置の対応(横の位置 → 段)で段を決めるので、はしごは斜めの 1 本の線になる
+  const yardMap = new Map();
+  yards.forEach((comp, k) => {
+    const cs = layered.filter((c) => yardOf(c) === k);
+    if (!cs.length) return;
+    const side = Math.sign(cs.reduce((a, c) => a + c.mcl, 0)) || -1;
+    // 車庫の外側の段: 同じ側で車庫と横に重なっている、車庫ではない線より外
+    const s0 = Math.min(...cs.map((c) => c.s0)), s1 = Math.max(...cs.map((c) => c.s1));
+    let base = 1;
+    for (const c of layered) if (yardOf(c) === undefined && c.side === side && c.lane !== undefined && c.s0 < s1 && s0 < c.s1) base = Math.max(base, Math.abs(c.lane) + 1);
+    // 横の位置(内側から)で並べる。ほぼ同じ横の位置(6 studs 以内)で、横に重ならない線は同じ段
+    const lat = (c) => side * c.mcl * LANE_STUDS;
+    cs.sort((p, q) => lat(p) - lat(q));
+    const rows = [];
+    for (const c of cs) {
+      let row = rows.find((r) => Math.abs(r.lat - lat(c)) < 6 && r.cs.every((o) => o.s1 < c.s0 - 20 || c.s1 < o.s0 - 20));
+      if (!row) { row = { lat: lat(c), cs: [] }; rows.push(row); }
+      row.cs.push(c);
+    }
+    rows.sort((p, q) => p.lat - q.lat);
+    const pairs = [];
+    rows.forEach((r, i) => {
+      const lane = side * Math.min(MAX_LANE, base + i);
+      for (const c of r.cs) c.lane = lane;
+      pairs.push([r.lat, lane]);
+    });
+    yardMap.set(k, { side, pairs });
+  });
+  // 横の位置 → 段(並べた線の間を補う。外側は線路の間隔ごとに 1 段)
+  const yardLane = (n) => {
+    const Y = yardMap.get(n.yard);
+    if (!Y || !Y.pairs.length) return undefined;
+    const v = Y.side * n.off, P = Y.pairs;
+    if (v <= P[0][0]) return P[0][1] + Y.side * Math.max(-1, (v - P[0][0]) / LANE_STUDS);
+    for (let i = 1; i < P.length; i++) if (v <= P[i][0]) {
+      const t = (v - P[i - 1][0]) / ((P[i][0] - P[i - 1][0]) || 1);
+      return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * t;
+    }
+    const last = P[P.length - 1];
+    return last[1] + Y.side * Math.min(1, (v - last[0]) / LANE_STUDS);
+  };
   for (const n of N.values()) {
-    if (!chainOf.has(n.id)) continue;
-    const c = chains[chainOf.get(n.id)];
-    if (c.connector) continue;
+    if (onMain.has(n.id)) { n.lane = 0; continue; }
+    const c = chainOf.has(n.id) ? chains[chainOf.get(n.id)] : null;
+    if (!c && n.yard !== undefined) { const l = yardLane(n); if (l !== undefined) { n.lane = l; continue; } }
+    if (!c || c.connector) continue;
+    if (c.overlay) { n.lane = 0; continue; }
     n.lane = c.lane;
-    if (!c.overlay) n.chain = chainOf.get(n.id);
+    n.chain = chainOf.get(n.id);
   }
+  // 分かれ目のノード: つながっている線の段のうち、本当の位置にいちばん近い段
   for (const n of N.values()) {
     if (n.lane !== undefined || (chainOf.has(n.id) && chains[chainOf.get(n.id)].connector)) continue;
-    if (onMain.has(n.id)) { n.lane = 0; continue; }
+    // 分岐器は自分の直進の線(根元側・直進側)の上にある。それが斜めの線(はしごなど)なら、分かれる側の線の段
+    const thru = [...n.adj].map((v) => N.get(v)).filter((v) => v.lane !== undefined && v.role !== "diverge").map((v) => v.lane);
+    if (thru.length) { n.lane = thru.sort((p, q) => Math.abs(p - n.cl) - Math.abs(q - n.cl))[0]; continue; }
     const ls = [...n.adj].map((v) => N.get(v).lane).filter((l) => l !== undefined);
-    if (ls.length) { n.lane = ls.sort((a, b) => Math.abs(a) - Math.abs(b))[0]; continue; }
-    // まわりが全部はしご(斜めの線)の分かれ目: 本線(0)にすると線が本線まで飛んで交差だらけになるので、
-    // 横のずれがいちばん近い平行な線と同じ段にする
-    let bestLane = null, bd = Infinity;
-    for (const c of placed) {
+    if (ls.length) { n.lane = ls.sort((p, q) => Math.abs(p - n.cl) - Math.abs(q - n.cl))[0]; continue; }
+    // まわりが全部斜めの線(はしごの途中など): 横のずれがいちばん近い線の段
+    let bestLane = 0, bd = Infinity;
+    for (const c of layered) {
       if (c.s0 - 300 > n.s || n.s > c.s1 + 300) continue;
-      const d = Math.abs(c.med - n.off);
+      const d = Math.abs(meanIn(c, n.s - 100, n.s + 100) - n.cl);
       if (d < bd) { bd = d; bestLane = c.lane; }
     }
-    n.lane = bestLane ?? Math.max(-12, Math.min(12, Math.round(n.off / LANE_STUDS)));
+    n.lane = bestLane;
   }
+  // 渡り線など短い斜めの線は、両端の分かれ目を結ぶ
   for (const c of chains) {
     if (!c.connector) continue;
     const A = N.get(c.ends[0]), B = N.get(c.ends[1]);
